@@ -296,6 +296,13 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {}
     }
 
+    // In kiosk (lock task) mode Android silently ignores apps that aren't on the kiosk's allowed list.
+    private fun kioskAllows(pkg: String): Boolean = try {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        if (am.lockTaskModeState == android.app.ActivityManager.LOCK_TASK_MODE_NONE) true
+        else (getSystemService(Context.DEVICE_POLICY_SERVICE) as android.app.admin.DevicePolicyManager).isLockTaskPermitted(pkg)
+    } catch (e: Exception) { true }
+
     // ===== KEYBOARD LANGUAGES =====
     // Opens ONLY the language list of the keyboard (not the full keyboard / input settings).
     private fun openKeyboardLanguages() {
@@ -306,7 +313,7 @@ class MainActivity : AppCompatActivity() {
             if (kb != null) {
                 // 1) The keyboard's own Languages page (Gboard: Languages -> Add keyboard)
                 val sa = kb.settingsActivity
-                if (!sa.isNullOrBlank()) {
+                if (!sa.isNullOrBlank() && kioskAllows(kb.packageName)) {
                     try {
                         startActivity(Intent(Intent.ACTION_MAIN).setClassName(kb.packageName, sa)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
