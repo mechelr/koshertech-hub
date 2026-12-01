@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileRotate).setOnClickListener { toggleRotate() }
         findViewById<View>(R.id.tileLed).setOnClickListener { openLed() }
         findViewById<View>(R.id.tileBattery).setOnClickListener { openBattery() }
+        findViewById<View>(R.id.tileKeyboard).setOnClickListener { openKeyboardLanguages() }
 
         initFlash()
         paintRotate()
@@ -292,6 +294,38 @@ class MainActivity : AppCompatActivity() {
             val charging = bm.isCharging
             findViewById<TextView>(R.id.batteryState).text = if (pct in 0..100) (if (charging) "⚡$pct%" else "$pct%") else ""
         } catch (e: Exception) {}
+    }
+
+    // ===== KEYBOARD LANGUAGES =====
+    // Opens ONLY the language list of the keyboard (not the full keyboard / input settings).
+    private fun openKeyboardLanguages() {
+        try {
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            val list = imm.enabledInputMethodList
+            val kb = list.firstOrNull { it.packageName == "com.google.android.inputmethod.latin" } ?: list.firstOrNull()
+            if (kb != null) {
+                // 1) The keyboard's own Languages page (Gboard: Languages -> Add keyboard)
+                val sa = kb.settingsActivity
+                if (!sa.isNullOrBlank()) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_MAIN).setClassName(kb.packageName, sa)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        Toast.makeText(this, "Tap Languages → Add keyboard", Toast.LENGTH_LONG).show()
+                        return
+                    } catch (e: Exception) {}
+                }
+                // 2) Android's language list for that keyboard
+                try {
+                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SUBTYPE_SETTINGS)
+                        .putExtra(Settings.EXTRA_INPUT_METHOD_ID, kb.id)
+                        .putExtra(Intent.EXTRA_TITLE, "Keyboard languages"))
+                    return
+                } catch (e: Exception) {}
+            }
+        } catch (e: Exception) {}
+        // 3) Last resort: on-screen keyboard settings
+        try { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)); return } catch (e: Exception) {}
+        Toast.makeText(this, "Keyboard languages aren't available on this phone", Toast.LENGTH_SHORT).show()
     }
 
     private fun openBattery() {
