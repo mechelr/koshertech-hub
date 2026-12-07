@@ -1,1 +1,1 @@
-🎵 New: Audio Editor — cut, trim, change volume, fade and add sounds, all offline. Plus a Files tile.
+⬆️ KosherTech now updates itself automatically — no tap needed. Also keeps the Settings app up to date.

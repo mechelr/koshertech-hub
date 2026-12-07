@@ -556,6 +556,11 @@ class MainActivity : AppCompatActivity() {
             else { setChecking(); checkForUpdate() }
         }
         checkForUpdate()
+        SelfUpdater.checkAndInstall(this, includeHub = false)   // keep KosherTech Settings up to date too
+        val up = getSharedPreferences("ktupdate", Context.MODE_PRIVATE)
+        if (!SelfUpdater.canInstall(this) && !up.getBoolean("asked_perm", false)) {
+            up.edit().putBoolean("asked_perm", true).apply(); askInstallPermission()
+        }
     }
 
     private fun setChecking() {
@@ -600,6 +605,13 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<View>(R.id.updateAction).visibility = View.VISIBLE
         findViewById<View>(R.id.updateBanner).visibility = View.VISIBLE
+        // Forced update: install by itself, no tap needed.
+        if (SelfUpdater.canInstall(this)) {
+            findViewById<TextView>(R.id.updateTitle).text = "Updating automatically…"
+            SelfUpdater.checkAndInstall(this)
+        } else {
+            findViewById<TextView>(R.id.updateTitle).text = "Update ready — allow KosherTech to install updates"
+        }
     }
 
     // After the user updates and opens the app, show once what the new version improved.
@@ -647,12 +659,27 @@ class MainActivity : AppCompatActivity() {
                 val apk = File(getExternalFilesDir(null), "KosherTechHub-update.apk")
                 conn.inputStream.use { input -> FileOutputStream(apk).use { out -> input.copyTo(out) } }
                 conn.disconnect()
-                runOnUiThread { launchInstall(apk) }
+                runOnUiThread {
+                    if (!SelfUpdater.canInstall(this)) askInstallPermission()
+                    else try { SelfUpdater.install(this, apk, packageName) } catch (e: Exception) { launchInstall(apk) }
+                }
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, "Update failed: " + e.message, Toast.LENGTH_LONG).show() }
             }
         }.start()
     }
+
+    // One-time: allow the Hub to install its own updates.
+    private fun askInstallPermission() {
+        AlertDialog.Builder(this).setTitle("Allow automatic updates")
+            .setMessage("To update by itself, KosherTech needs permission to install updates. Turn on \"Allow from this source\" on the next screen, then come back.")
+            .setPositiveButton("Open") { _, _ ->
+                try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName))) }
+                catch (e: Exception) { Toast.makeText(this, "Couldn't open the setting", Toast.LENGTH_LONG).show() }
+            }.setNegativeButton("Later", null).show()
+    }
+
+    private var lastUpdateCheck = 0L
 
     private fun launchInstall(apk: File) {
         try {
@@ -681,6 +708,10 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         adapter.notifyDataSetChanged()
         refreshScreenTime(); refreshParentalRows(); tickClock()
+        if (System.currentTimeMillis() - lastUpdateCheck > 60 * 60_000) {
+            lastUpdateCheck = System.currentTimeMillis()
+            if (SelfUpdater.canInstall(this)) SelfUpdater.checkAndInstall(this) else checkForUpdate()
+        }
         parentalTick.removeCallbacks(parentalRun)
         parentalTick.postDelayed(parentalRun, 30_000)
         // Re-sync on every foreground so dashboard changes (approved requests,
