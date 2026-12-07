@@ -121,6 +121,8 @@ object AppStyle {
         "com.google.android.dialer" to R.drawable.ic_a_phone,
         "org.fossify.camera" to R.drawable.ic_a_camera,
         "org.fossify.gallery" to R.drawable.ic_a_gallery,
+        "org.fossify.filemanager" to R.drawable.ic_a_folder,
+        "com.koshertech.hub.audio" to R.drawable.ic_a_wave,
         "com.google.android.contacts" to R.drawable.ic_a_contacts,
         "com.koshertech.settings" to R.drawable.ic_a_settings,
         "com.koshertech.hub.calendar" to R.drawable.ic_a_calendar,

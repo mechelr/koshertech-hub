@@ -69,7 +69,9 @@ class MainActivity : AppCompatActivity() {
         AppItem("Calendar", "Hebrew calendar", "com.koshertech.hub.calendar", 0xFFEC4899.toInt(), "", "calendar"),
         AppItem("Settings", "Controlled settings app", "com.koshertech.settings", 0xFF64748B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings.apk"),
-        AppItem("Gallery", "Your photos", "org.fossify.gallery", 0xFF6366F1.toInt(), "")
+        AppItem("Gallery", "Your photos", "org.fossify.gallery", 0xFF6366F1.toInt(), ""),
+        AppItem("Files", "File manager", "org.fossify.filemanager", 0xFFF59E0B.toInt(), ""),
+        AppItem("Audio Editor", "Cut & edit audio", "com.koshertech.hub.audio", 0xFF8B5CF6.toInt(), "", "audio")
     ) }
 
     // ===== PLANS (demo pricing — edit freely) =====
@@ -942,6 +944,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (app.internal == "calendar") { startActivity(Intent(this, CalendarActivity::class.java)); return }
+        if (app.internal == "audio") { startActivity(Intent(this, AudioEditorActivity::class.java)); return }
         if (app.internal == "web") {
             startActivity(Intent(this, WebAppActivity::class.java).putExtra("url", app.packageName).putExtra("title", app.name)); return
         }
