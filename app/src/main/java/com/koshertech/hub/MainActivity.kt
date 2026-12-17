@@ -120,7 +120,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.quickBtn).setOnClickListener { openQuick() }
         findViewById<View>(R.id.searchPill).setOnClickListener { openDrawer(true) }
         findViewById<View>(R.id.drawerHandle).setOnClickListener { openDrawer(false) }
-        findViewById<View>(R.id.glance).setOnClickListener { findViewById<SwipePager>(R.id.pager).goTo(1) }
+        findViewById<View>(R.id.seeAll).setOnClickListener { openDrawer(false) }
+        window.statusBarColor = 0xFFF6F7FB.toInt(); window.navigationBarColor = 0xFFF6F7FB.toInt()
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+            (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
         findViewById<View>(R.id.glanceDot).visibility = View.GONE
         setupDrawer()
         setupPullDown()
@@ -226,6 +230,7 @@ class MainActivity : AppCompatActivity() {
         val on = GuardService.isEnabled(this)
         findViewById<View>(R.id.tileGuard).visibility = if (on) View.GONE else View.VISIBLE
         findViewById<View>(R.id.protectedPill).visibility = if (on) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.glanceStatus).text = if (on) "Protected" else "Guard off"
         findViewById<TextView>(R.id.guardSub).text = if (on) "On — only approved apps can open" else "Off — tap to turn on"
         val badge = findViewById<TextView>(R.id.guardBadge)
         badge.text = if (on) "ON" else "OFF"
@@ -426,9 +431,9 @@ class MainActivity : AppCompatActivity() {
             val iv = ImageView(this)
             if (real != null && a.internal.isEmpty()) { iv.setImageDrawable(real); ic.addView(iv, FrameLayout.LayoutParams(dp(54), dp(54))) }
             else {
-                ic.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AppStyle.color(a)) }
+                ic.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AppStyle.tone(AppStyle.color(a))) }
                 val res = AppStyle.icon(a.packageName).let { if (it == 0 && a.name == "Phone") R.drawable.ic_a_phone else it }
-                if (res != 0) { iv.setImageResource(res); iv.setColorFilter(0xFFFFFFFF.toInt()) }
+                if (res != 0) { iv.setImageResource(res); iv.setColorFilter(AppStyle.color(a)) }
                 val il = FrameLayout.LayoutParams(dp(28), dp(28)); il.gravity = Gravity.CENTER; ic.addView(iv, il)
             }
             cell.addView(ic)

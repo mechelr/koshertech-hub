@@ -13,7 +13,7 @@
         android:id="@+id/icon"
         android:layout_width="56dp"
         android:layout_height="56dp"
-        android:elevation="2dp"
+        android:elevation="0dp"
         android:background="@drawable/bg_icon">
         <ImageView
             android:id="@+id/appIcon"

@@ -78,8 +78,8 @@ class AppAdapter(
         val m = (2 * ctx.resources.displayMetrics.density).toInt(); lp.setMargins(m, m, m, m); iv.layoutParams = lp
         if (real != null) iv.setImageDrawable(real)
         else {
-            iv.background = GradientDrawable().apply { setColor(AppStyle.color(a)); cornerRadius = px / 3.5f }
-            val ic = AppStyle.icon(a); if (ic != 0) { iv.setImageResource(ic); val p = px / 5; iv.setPadding(p, p, p, p) }
+            iv.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AppStyle.tone(AppStyle.color(a))) }
+            val ic = AppStyle.icon(a); if (ic != 0) { iv.setImageResource(ic); iv.setColorFilter(AppStyle.color(a)); val p = px / 5; iv.setPadding(p, p, p, p) }
         }
         return iv
     }
@@ -94,7 +94,7 @@ class AppAdapter(
         // ----- folder tile: white square with a 2x2 preview of its apps -----
         if (HomeLayout.isFolder(app)) {
             val d0 = holder.icon.background.mutate() as GradientDrawable
-            d0.setColor(0xFFFFFFFF.toInt())
+            d0.setColor(0xFFF1F3F4.toInt())
             holder.appIcon.visibility = View.GONE; holder.iconLetter.visibility = View.GONE
             holder.folderGrid.visibility = View.VISIBLE; holder.folderGrid.removeAllViews()
             val px = (17 * ctx.resources.displayMetrics.density).toInt()
@@ -119,17 +119,19 @@ class AppAdapter(
             holder.appIcon.setImageDrawable(real); holder.appIcon.visibility = View.VISIBLE
             holder.iconLetter.visibility = View.GONE
         } else {
-            // Not installed yet (or built into the Hub): colored placeholder.
-            d.setColor(AppStyle.color(app))
+            // Not installed yet (or built into the Hub): Google-style tonal circle with a colored icon.
+            d.setColor(AppStyle.tone(AppStyle.color(app)))
             val px = (28 * ctx.resources.displayMetrics.density).toInt()
             lp.width = px; lp.height = px; holder.appIcon.layoutParams = lp
             val ic = AppStyle.icon(app)
             if (ic != 0) {
                 holder.appIcon.setImageResource(ic); holder.appIcon.visibility = View.VISIBLE
+                holder.appIcon.setColorFilter(AppStyle.color(app))
                 holder.iconLetter.visibility = View.GONE
             } else {
                 holder.appIcon.visibility = View.GONE
                 holder.iconLetter.visibility = View.VISIBLE; holder.iconLetter.text = app.name.take(1)
+                holder.iconLetter.setTextColor(AppStyle.color(app))
             }
         }
 
@@ -187,5 +189,11 @@ object AppStyle {
     )
     fun icon(app: AppItem): Int = icons[app.packageName] ?: 0
     fun icon(pkg: String): Int = icons[pkg] ?: 0
+    /** Light tonal version of a color (Google style backgrounds). */
+    fun tone(c: Int): Int {
+        val r = (c shr 16 and 0xFF); val g = (c shr 8 and 0xFF); val b = (c and 0xFF)
+        fun mix(x: Int) = (x + (255 - x) * 0.84).toInt()
+        return (0xFF shl 24) or (mix(r) shl 16) or (mix(g) shl 8) or mix(b)
+    }
     fun color(app: AppItem): Int = if (app.color == 0xFFFFFFFF.toInt() || app.color == 0) 0xFF64748B.toInt() else app.color
 }

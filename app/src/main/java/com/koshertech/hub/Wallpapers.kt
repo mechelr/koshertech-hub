@@ -23,6 +23,7 @@ object Wallpapers {
     private data class Wp(val name: String, val base: Int, val blobs: List<Blob>, val stripes: Boolean = false, val linear: IntArray? = null)
 
     private val LIST = listOf(
+        Wp("Clean", 0xFFF6F7FB.toInt(), emptyList()),
         Wp("Pixel", 0xFFE9E4F5.toInt(), listOf(Blob(0xFFD6E4FA.toInt(), .15f, .05f, 1.2f)), linear = intArrayOf(0xFFDDE6F7.toInt(), 0xFFE9E4F5.toInt(), 0xFFF3EEE6.toInt())),
         Wp("Dusk", 0xFFE8E3F3.toInt(), emptyList(), linear = intArrayOf(0xFFCFD8F2.toInt(), 0xFFE6DDF2.toInt(), 0xFFF6E6E6.toInt())),
         Wp("Sage", 0xFFE6EFE9.toInt(), emptyList(), linear = intArrayOf(0xFFD8E8DF.toInt(), 0xFFE9F0EA.toInt(), 0xFFF4F1E8.toInt())),
