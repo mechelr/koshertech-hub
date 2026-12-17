@@ -1,1 +1,1 @@
-🛡️ New: KosherTech Guard — only approved apps can open; anything else shows the KosherTech page. Turn it on in Parental Controls.
+🛡️ Guard: blocks uninstalling apps, changing the home app, and phone Settings from the pull-down shade.

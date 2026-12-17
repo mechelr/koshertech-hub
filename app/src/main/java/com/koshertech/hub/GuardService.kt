@@ -42,7 +42,8 @@ class GuardService : AccessibilityService() {
             "accessibility", "passwords & accounts", "passwords, passkeys", "add account", "accounts for",
             "install unknown apps", "special app access", "device admin", "build number",
             "usage access", "multiple users", "restricted settings", "all apps", "app info",
-            "default apps", "system update"
+            "default apps", "system update", "home app", "default home", "uninstall", "force stop",
+            "clear storage", "clear data", "reset app preferences", "reset wi-fi, mobile", "date & time", "set time"
         )
 
         fun isEnabled(ctx: Context): Boolean {
@@ -60,7 +61,8 @@ class GuardService : AccessibilityService() {
         fun settingsPass(ctx: Context) = System.currentTimeMillis() < prefs(ctx).getLong("settings_pass_until", 0)
     }
 
-    private var lastFront = ""             // last app that was really in front (not pop-ups/keyboard)
+    private var lastFront = ""
+    private var prevEvent = ""             // previous window event from any app, including the pull-down shade             // last app that was really in front (not pop-ups/keyboard)
     private var settingsOk = false         // phone Settings were opened from KosherTech Settings / the Hub
     private var lastBlock = 0L
     private var keyboards: Set<String> = emptySet()
@@ -89,6 +91,11 @@ class GuardService : AccessibilityService() {
         val pkg = e.packageName?.toString() ?: return
         val cls = e.className?.toString() ?: ""
         if (cls.contains("Toast")) return
+        val prev = prevEvent
+        prevEvent = pkg
+
+        // Uninstall pop-ups are never allowed (from anywhere).
+        if ((pkg.endsWith("packageinstaller") || pkg == "android") && cls.contains("Uninstall", true)) { block(pkg, "Uninstalling apps"); return }
 
         // Pop-ups that sit on top of an app don't change what's "in front".
         if (pkg == "com.android.systemui" || pkg in keyboards || pkg == "android") return
@@ -96,7 +103,9 @@ class GuardService : AccessibilityService() {
 
         if (pkg == ANDROID_SETTINGS && settingsPass(this)) { lastFront = pkg; return }
         if (pkg == ANDROID_SETTINGS) {
-            if (lastFront == SETTINGS_APP || lastFront == packageName) settingsOk = true
+            // Only when opened straight from KosherTech Settings / the Hub — not from the pull-down shade gear.
+            if (prev == SETTINGS_APP || prev == packageName) settingsOk = true
+            else if (prev != ANDROID_SETTINGS && prev !in keyboards) settingsOk = false
             val ok = settingsOk && !screenHasBlockedPhrase()
             lastFront = pkg
             if (!ok) block(pkg, "Phone settings")
