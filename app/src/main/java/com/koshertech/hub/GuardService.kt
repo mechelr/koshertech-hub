@@ -65,6 +65,7 @@ class GuardService : AccessibilityService() {
     private var prevEvent = ""             // previous window event from any app, including the pull-down shade             // last app that was really in front (not pop-ups/keyboard)
     private var settingsOk = false         // phone Settings were opened from KosherTech Settings / the Hub
     private var lastBlock = 0L
+    private var lastTick = 0L
     private var keyboards: Set<String> = emptySet()
 
     override fun onServiceConnected() {
@@ -91,6 +92,9 @@ class GuardService : AccessibilityService() {
         val pkg = e.packageName?.toString() ?: return
         val cls = e.className?.toString() ?: ""
         if (cls.contains("Toast")) return
+        val now0 = System.currentTimeMillis()
+        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this) }
+        if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg
 

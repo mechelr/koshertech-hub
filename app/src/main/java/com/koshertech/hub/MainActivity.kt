@@ -140,6 +140,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileMirror).setOnClickListener { startActivity(Intent(this, MirrorActivity::class.java)) }
         findViewById<View>(R.id.tileAppLock).setOnClickListener { showAppLock() }
         findViewById<View>(R.id.tileGuard).setOnClickListener { guardTapped() }
+        findViewById<View>(R.id.tileProtect).setOnClickListener { protectTapped() }
+        DeviceOwner.tick(this)
         handleGuardRequest(intent)
 
         maybeShowMirror()
@@ -232,6 +234,42 @@ class MainActivity : AppCompatActivity() {
         val go = { try { startActivity(intent) } catch (e: Exception) { Toast.makeText(this, "Couldn't open that setting", Toast.LENGTH_LONG).show() } }
         if (!GuardService.isEnabled(this)) { go(); return }
         requirePin { GuardService.allowSettingsFor(this, 3); go() }
+    }
+
+    private fun refreshProtectRow() {
+        val owner = DeviceOwner.isOwner(this); val maint = DeviceOwner.inMaintenance(this)
+        val sub = findViewById<TextView>(R.id.protectSub); val badge = findViewById<TextView>(R.id.protectBadge)
+        when {
+            !owner -> { sub.text = "Not set up (needs setup after a reset)"; badge.text = "OFF"; badge.setTextColor(0xFFBE123C.toInt()); badge.setBackgroundResource(R.drawable.bg_p_red) }
+            maint -> {
+                val min = ((DeviceOwner.maintenanceUntil(this) - System.currentTimeMillis()) / 60000 + 1)
+                sub.text = "Paused for maintenance — back on in $min min"; badge.text = "PAUSED"
+                badge.setTextColor(0xFFB45309.toInt()); badge.setBackgroundResource(R.drawable.bg_p_orange)
+            }
+            else -> { sub.text = "Safe mode, reset and uninstalling are blocked"; badge.text = "ON"; badge.setTextColor(0xFF047857.toInt()); badge.setBackgroundResource(R.drawable.bg_p_green) }
+        }
+    }
+
+    private fun protectTapped() {
+        if (!DeviceOwner.isOwner(this)) {
+            AlertDialog.Builder(this).setTitle("Phone protection")
+                .setMessage("Protection is set up once by KosherTech, right after a factory reset, with a USB cable.\n\nIt blocks safe mode, factory reset, uninstalling apps and USB debugging. The phone works normally otherwise.")
+                .setPositiveButton("OK", null).show(); return
+        }
+        requirePin {
+            val items = arrayOf("Pause 15 minutes (maintenance)", "Turn protection back on now", "Remove protection completely")
+            AlertDialog.Builder(this).setTitle("Phone protection").setItems(items) { _, w ->
+                when (w) {
+                    0 -> { DeviceOwner.startMaintenance(this, 15); Toast.makeText(this, "Paused for 15 minutes", Toast.LENGTH_LONG).show() }
+                    1 -> { DeviceOwner.startMaintenance(this, 0); DeviceOwner.tick(this); Toast.makeText(this, "Protection is on", Toast.LENGTH_SHORT).show() }
+                    2 -> AlertDialog.Builder(this).setTitle("Remove protection?")
+                        .setMessage("The Hub will stop protecting this phone. To turn it on again the phone must be factory reset and set up again.")
+                        .setPositiveButton("Remove") { _, _ -> DeviceOwner.release(this); refreshProtectRow() }
+                        .setNegativeButton("Cancel", null).show()
+                }
+                refreshProtectRow()
+            }.setNegativeButton("Close", null).show()
+        }
     }
 
     private var guardDialog: AlertDialog? = null
@@ -776,6 +814,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         adapter.notifyDataSetChanged()
         refreshScreenTime(); refreshParentalRows(); tickClock()
+        DeviceOwner.tick(this); refreshProtectRow()
         refreshGuardRow(); guardLockCheck()
         if (System.currentTimeMillis() - lastUpdateCheck > 60 * 60_000) {
             lastUpdateCheck = System.currentTimeMillis()
