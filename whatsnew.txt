@@ -1,1 +1,1 @@
-Fixed: Zemer and KosherTech Settings install straight from their Hub tiles.
+🔒 Phone protection and Guard are now managed by KosherTech only.

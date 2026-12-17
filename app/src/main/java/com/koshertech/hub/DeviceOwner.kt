@@ -46,12 +46,18 @@ object DeviceOwner {
         } catch (e: Exception) {}
     }
 
-    /** Parent maintenance: lift the restrictions for [minutes]. They come back on their own. */
-    fun startMaintenance(ctx: Context, minutes: Int) {
+    /** Dashboard pause: lift the restrictions (and pause Guard) for [ms]. They come back on their own. */
+    fun pauseFor(ctx: Context, ms: Long) {
+        prefs(ctx).edit().putLong("maint_until", System.currentTimeMillis() + ms).putBoolean("applied", false).apply()
         if (!isOwner(ctx)) return
         val d = dpm(ctx); val a = admin(ctx)
         try { for (r in RESTRICTIONS) d.clearUserRestriction(a, r) } catch (e: Exception) {}
-        prefs(ctx).edit().putLong("maint_until", System.currentTimeMillis() + minutes * 60_000L).putBoolean("applied", false).apply()
+    }
+
+    /** Dashboard "turn back on": end a pause right away. */
+    fun endPause(ctx: Context) {
+        prefs(ctx).edit().putLong("maint_until", 0).putBoolean("applied", false).apply()
+        tick(ctx)
     }
 
     /** Called often (Hub resume, Guard events): re-applies protection once maintenance is over. */

@@ -140,7 +140,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileMirror).setOnClickListener { startActivity(Intent(this, MirrorActivity::class.java)) }
         findViewById<View>(R.id.tileAppLock).setOnClickListener { showAppLock() }
         findViewById<View>(R.id.tileGuard).setOnClickListener { guardTapped() }
-        findViewById<View>(R.id.tileProtect).setOnClickListener { protectTapped() }
+        findViewById<View>(R.id.tileProtect).setOnClickListener {
+            Toast.makeText(this, "Phone protection is managed by KosherTech", Toast.LENGTH_SHORT).show()
+        }
         DeviceOwner.tick(this)
         handleGuardRequest(intent)
 
@@ -201,6 +203,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshGuardRow() {
         val on = GuardService.isEnabled(this)
+        findViewById<View>(R.id.tileGuard).visibility = if (on) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.guardSub).text = if (on) "On — only approved apps can open" else "Off — tap to turn on"
         val badge = findViewById<TextView>(R.id.guardBadge)
         badge.text = if (on) "ON" else "OFF"
@@ -214,30 +217,24 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun guardTapped() {
-        if (GuardService.isEnabled(this)) {
-            AlertDialog.Builder(this).setTitle("KosherTech Guard is on")
-                .setMessage("Only apps on your KosherTech home screen (and the phone's calling and keyboard) can open. Anything else shows the KosherTech page.\n\nTo approve an app, push it from the KosherTech dashboard.")
-                .setPositiveButton("OK", null)
-                .setNeutralButton("Turn off (PIN)") { _, _ ->
-                    requirePin { GuardService.setRequired(this, false); GuardService.allowSettingsFor(this, 3); openAccessibility() }
-                }.show()
-        } else {
-            AlertDialog.Builder(this).setTitle("Turn on KosherTech Guard")
-                .setMessage("On the next screen tap \"KosherTech Guard\" (it may be under \"Downloaded apps\" or \"Installed apps\"), turn it on and tap Allow. Then come back.")
-                .setPositiveButton("Open") { _, _ -> openAccessibility() }
-                .setNegativeButton("Later", null).show()
-        }
+        AlertDialog.Builder(this).setTitle("Turn on KosherTech Guard")
+            .setMessage("On the next screen tap \"KosherTech Guard\" (it may be under \"Downloaded apps\" or \"Installed apps\"), turn it on and tap Allow. Then come back.")
+            .setPositiveButton("Open") { _, _ -> openAccessibility() }
+            .setNegativeButton("Later", null).show()
     }
 
     /** Opens a phone-Settings screen; with Guard on, a parent PIN unlocks Settings for 3 minutes first. */
     private fun openPhoneSetting(intent: Intent) {
         val go = { try { startActivity(intent) } catch (e: Exception) { Toast.makeText(this, "Couldn't open that setting", Toast.LENGTH_LONG).show() } }
-        if (!GuardService.isEnabled(this)) { go(); return }
-        requirePin { GuardService.allowSettingsFor(this, 3); go() }
+        if (!GuardService.isEnabled(this) || DeviceOwner.inMaintenance(this)) { go(); return }
+        AlertDialog.Builder(this).setTitle("Managed by KosherTech")
+            .setMessage("This setting is locked. Contact KosherTech to change it.")
+            .setPositiveButton("OK", null).show()
     }
 
     private fun refreshProtectRow() {
         val owner = DeviceOwner.isOwner(this); val maint = DeviceOwner.inMaintenance(this)
+        findViewById<View>(R.id.tileProtect).visibility = if (maint) View.VISIBLE else View.GONE
         val sub = findViewById<TextView>(R.id.protectSub); val badge = findViewById<TextView>(R.id.protectBadge)
         when {
             !owner -> { sub.text = "Not set up (needs setup after a reset)"; badge.text = "OFF"; badge.setTextColor(0xFFBE123C.toInt()); badge.setBackgroundResource(R.drawable.bg_p_red) }
@@ -250,42 +247,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun protectTapped() {
-        if (!DeviceOwner.isOwner(this)) {
-            AlertDialog.Builder(this).setTitle("Phone protection")
-                .setMessage("Protection is set up once by KosherTech, right after a factory reset, with a USB cable.\n\nIt blocks safe mode, factory reset, uninstalling apps and USB debugging. The phone works normally otherwise.")
-                .setPositiveButton("OK", null).show(); return
-        }
-        requirePin {
-            val items = arrayOf("Pause 15 minutes (maintenance)", "Turn protection back on now", "Remove protection completely")
-            AlertDialog.Builder(this).setTitle("Phone protection").setItems(items) { _, w ->
-                when (w) {
-                    0 -> { DeviceOwner.startMaintenance(this, 15); Toast.makeText(this, "Paused for 15 minutes", Toast.LENGTH_LONG).show() }
-                    1 -> { DeviceOwner.startMaintenance(this, 0); DeviceOwner.tick(this); Toast.makeText(this, "Protection is on", Toast.LENGTH_SHORT).show() }
-                    2 -> AlertDialog.Builder(this).setTitle("Remove protection?")
-                        .setMessage("The Hub will stop protecting this phone. To turn it on again the phone must be factory reset and set up again.")
-                        .setPositiveButton("Remove") { _, _ -> DeviceOwner.release(this); refreshProtectRow() }
-                        .setNegativeButton("Cancel", null).show()
-                }
-                refreshProtectRow()
-            }.setNegativeButton("Close", null).show()
-        }
-    }
-
     private var guardDialog: AlertDialog? = null
     /** Guard was on before and is now off: the phone stays locked until it's back on. */
     private fun guardLockCheck(): Boolean {
-        val off = GuardService.isRequired(this) && !GuardService.isEnabled(this)
+        val off = GuardService.isRequired(this) && !GuardService.isEnabled(this) && !DeviceOwner.inMaintenance(this)
         if (!off) { guardDialog?.dismiss(); guardDialog = null; return false }
         if (guardDialog?.isShowing == true) return true
         guardDialog = AlertDialog.Builder(this).setTitle("KosherTech Guard is off")
             .setMessage("This phone is locked until KosherTech Guard is turned back on.\n\nTap Turn on, then turn on \"KosherTech Guard\" and tap Allow.")
             .setCancelable(false)
             .setPositiveButton("Turn on") { _, _ -> guardDialog = null; openAccessibility() }
-            .setNeutralButton("Parent (PIN)") { _, _ ->
-                guardDialog = null
-                requirePin { GuardService.setRequired(this, false); Toast.makeText(this, "Guard is no longer required", Toast.LENGTH_SHORT).show() }
-            }.show()
+            .show()
         return true
     }
 
@@ -364,9 +336,27 @@ class MainActivity : AppCompatActivity() {
                 conn.connectTimeout = 10000; conn.readTimeout = 10000; conn.instanceFollowRedirects = true
                 val text = conn.inputStream.bufferedReader().readText(); conn.disconnect()
                 val o = JSONObject(text)
-                runOnUiThread { applySync(o.optJSONArray("apps"), o.optJSONArray("requests"), o.optJSONArray("announcements")) }
+                runOnUiThread {
+                    applyControl(o.optJSONObject("control"))
+                    applySync(o.optJSONArray("apps"), o.optJSONArray("requests"), o.optJSONArray("announcements"))
+                }
             } catch (e: Exception) { /* offline / blocked — keep the built-in apps */ }
         }.start()
+    }
+
+    /** Phone protection + Guard are controlled only from the KosherTech dashboard. */
+    private fun applyControl(c: JSONObject?) {
+        if (c == null) return
+        val left = c.optLong("pauseLeftMs", 0)
+        when {
+            c.optBoolean("remove", false) -> {
+                if (DeviceOwner.isOwner(this)) DeviceOwner.release(this)
+                GuardService.setRequired(this, false)
+            }
+            left > 0 -> DeviceOwner.pauseFor(this, left)
+            DeviceOwner.inMaintenance(this) -> DeviceOwner.endPause(this)
+        }
+        refreshProtectRow(); refreshGuardRow(); guardLockCheck()
     }
 
     private fun applySync(apps: JSONArray?, reqs: JSONArray?, anns: JSONArray?) {

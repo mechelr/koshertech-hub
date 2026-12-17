@@ -42,6 +42,18 @@ var H_REQ = ["id","deviceId","appName","reason","status","created"];
 var H_APP = ["deviceId","appName","category","packageName","apkUrl","color"];
 var H_CHAT= ["created","deviceId","sender","text"];
 var H_ANN = ["deviceId","message","active","created"];
+var H_CTL = ["deviceId","pauseUntil","remove","updated"];   // phone protection controls (dashboard only)
+
+function control_(dev) {
+  var list = rows_("Controls", H_CTL);
+  for (var i = 0; i < list.length; i++) if (list[i].deviceId === dev) return list[i];
+  return null;
+}
+function setControl_(dev, pauseUntil, remove) {
+  var sh = tab_("Controls", H_CTL), c = control_(dev);
+  var row = [dev, String(pauseUntil || 0), remove ? "yes" : "", new Date()];
+  if (c) sh.getRange(c._row, 1, 1, H_CTL.length).setValues([row]); else sh.appendRow(row);
+}
 
 // ---------- admin password ----------
 function checkKey_(key) {
@@ -127,7 +139,10 @@ function syncDevice_(p) {
     .map(function (r) { return r.message; });
   var chat = rows_("Chats", H_CHAT).filter(function (r) { return r.deviceId === dev; })
     .map(function (r) { return { from: r.sender, text: r.text }; });
-  return json_({ ok: true, apps: apps, requests: reqs, announcements: ann, chat: chat });
+  var c = control_(dev), left = 0, remove = false;
+  if (c) { left = Math.max(0, Number(c.pauseUntil || 0) - Date.now()); remove = c.remove === "yes"; }
+  return json_({ ok: true, apps: apps, requests: reqs, announcements: ann, chat: chat,
+                 control: { pauseLeftMs: left, remove: remove } });
 }
 function chatPoll_(p) {
   var dev = p.chatId || "";
@@ -142,7 +157,8 @@ function uiData(key) {
   try {
     if (!checkKey_(key)) return { ok: false, error: "Wrong password" };
     return { ok: true, devices: rows_("Devices", H_DEV), requests: rows_("Requests", H_REQ),
-             apps: rows_("Apps", H_APP), chats: rows_("Chats", H_CHAT), announcements: rows_("Announcements", H_ANN) };
+             apps: rows_("Apps", H_APP), chats: rows_("Chats", H_CHAT), announcements: rows_("Announcements", H_ANN),
+             controls: rows_("Controls", H_CTL), now: Date.now() };
   } catch (err) { return { ok: false, error: String(err) }; }
 }
 function uiSetStatus(key, id, status) { if (!checkKey_(key)) return { ok: false };
@@ -167,6 +183,10 @@ function uiDeleteChat(key, deviceId) { if (!checkKey_(key)) return { ok: false }
   var sh = tab_("Chats", H_CHAT), list = rows_("Chats", H_CHAT);
   for (var i = list.length - 1; i >= 0; i--) if (list[i].deviceId === deviceId) sh.deleteRow(list[i]._row);
   return { ok: true }; }
+function uiPause(key, deviceId, minutes) { if (!checkKey_(key)) return { ok: false };
+  setControl_(deviceId, minutes > 0 ? Date.now() + minutes * 60000 : 0, false); return { ok: true }; }
+function uiRemoveProtection(key, deviceId) { if (!checkKey_(key)) return { ok: false };
+  setControl_(deviceId, 0, true); return { ok: true }; }
 function uiRename(key, deviceId, name) { if (!checkKey_(key)) return { ok: false };
   var sh = tab_("Devices", H_DEV), list = rows_("Devices", H_DEV);
   for (var i = 0; i < list.length; i++) if (list[i].deviceId === deviceId) { sh.getRange(list[i]._row, 2).setValue(name); return { ok: true }; }
@@ -232,8 +252,17 @@ var HTML_ =
 'function drawDev(){var h="<h2>Devices</h2>";var n=0;(DATA.devices||[]).forEach(function(d){if(!match(d.deviceId))return;n++;' +
 'h+=\'<div class="card"><div class="muted">\'+esc(d.model)+\' · \'+esc(d.deviceId)+\'</div>\'+' +
 '\'<input id="n_\'+esc(d.deviceId)+\'" value="\'+esc(d.name||"")+\'">\'+' +
-'\'<button onclick="rename(\\\'\'+esc(d.deviceId)+\'\\\')">Save name</button></div>\';});' +
+'\'<button onclick="rename(\\\'\'+esc(d.deviceId)+\'\\\')">Save name</button>\'+protBox(d.deviceId)+\'</div>\';});' +
 'if(!n)h+=\'<div class="muted">No devices.</div>\';document.getElementById("v_dev").innerHTML=h;}' +
+'function ctl(dev){var c=DATA.controls||[];for(var i=0;i<c.length;i++)if(c[i].deviceId===dev)return c[i];return null;}' +
+'function protBox(dev){var c=ctl(dev),st="Protection ON";' +
+'if(c&&c.remove==="yes")st="Protection REMOVED";else if(c&&Number(c.pauseUntil)>DATA.now)st="Paused — "+Math.ceil((Number(c.pauseUntil)-DATA.now)/60000)+" min left";' +
+'var q="\\\'"+esc(dev)+"\\\'";' +
+'return \'<div style="margin-top:10px;border-top:1px solid #1C2A52;padding-top:8px"><div class="muted">🔒 Phone protection &amp; Guard: <b>\'+st+\'</b> <span class="muted">(phone picks it up when the Hub is opened)</span></div>\'+' +
+'\'<button class="green" onclick="pause(\'+q+\',15)">Pause 15 min</button><button class="green" onclick="pause(\'+q+\',60)">Pause 1 hour</button>\'+' +
+'\'<button class="ghost" onclick="pause(\'+q+\',0)">Turn back on</button><button class="red" onclick="unprotect(\'+q+\')">Remove protection</button></div>\';}' +
+'function pause(dev,m){google.script.run.withSuccessHandler(load).uiPause(KEY,dev,m);}' +
+'function unprotect(dev){if(!window.confirm("Remove protection from this phone? To protect it again it must be factory reset."))return;google.script.run.withSuccessHandler(load).uiRemoveProtection(KEY,dev);}' +
 'function rename(dev){var v=document.getElementById("n_"+dev).value;google.script.run.withSuccessHandler(load).uiRename(KEY,dev,v);}' +
 'function drawPush(){var opts=\'<option value="*">All devices</option>\';(DATA.devices||[]).forEach(function(d){opts+=\'<option value="\'+esc(d.deviceId)+\'">\'+esc(d.name||d.deviceId)+\'</option>\';});' +
 'var h=\'<h2>Push an app to a device</h2><div class="card">\'+' +
