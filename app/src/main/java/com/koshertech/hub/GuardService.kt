@@ -91,6 +91,7 @@ class GuardService : AccessibilityService() {
         super.onServiceConnected()
         setRequired(this, true)            // once Guard has been on, the Hub insists it stays on
         refreshKeyboards()
+        try { prepareOverlay() } catch (e: Exception) {}   // ready and waiting, so blocking is instant
     }
 
     private fun refreshKeyboards() {
@@ -99,10 +100,16 @@ class GuardService : AccessibilityService() {
         } catch (e: Exception) { emptySet() }
     }
 
+    private var approvedCache: Set<String> = emptySet()
+    private var approvedAt = 0L
     private fun approvedApps(): Set<String> {
+        val now = System.currentTimeMillis()
+        if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return approvedCache
+        approvedAt = now
         val s = HashSet<String>()
         s.add(packageName); s.add(SETTINGS_APP)
         for (e in ParentalRules.apps(this)) if (!e.pkg.startsWith("http")) s.add(e.pkg)
+        approvedCache = s
         return s
     }
 
@@ -168,35 +175,40 @@ class GuardService : AccessibilityService() {
     }
 
     // ===== Instant black cover =====
-    // Drawn straight on top of the screen by Guard itself (no app to open), so it appears in a few
-    // milliseconds instead of the ~0.5s it takes to open a page. The blocked app is sent home underneath.
-    private var overlay: View? = null
+    // The black page is built once and kept ready (invisible, letting touches through).
+    // Blocking just switches it on, so it shows within a frame — no new window, no app to open.
+    private var overlay: View? = null          // non-null while showing
+    private var cover: FrameLayout? = null
+    private var coverLp: WindowManager.LayoutParams? = null
+    private var coverTitle: TextView? = null
+    private var coverSub: TextView? = null
+    private var coverRequest: TextView? = null
     private var overlayAt = 0L
     private var overlayPkg = ""
+    private var overlayName = ""
     private val wm by lazy { getSystemService(Context.WINDOW_SERVICE) as WindowManager }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+    private val HIDDEN_FLAGS = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+    private val SHOWN_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+
     private fun block(pkg: String, label: String?, locked: Boolean = false) {
-        val name = label ?: try {
-            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-        } catch (ex: Exception) { pkg }
         lastBlock = System.currentTimeMillis()
         if (overlay != null && overlayPkg == pkg) return     // already covered
         try {
-            showOverlay(pkg, name, locked)                    // stays until "Go home" / "Request access"
+            showOverlay(pkg, label, locked)                   // stays until "Go home" / "Request access"
         } catch (e: Exception) {
-            // Fallback: the black page as a normal screen.
+            val name = label ?: appName(pkg)
             startActivity(Intent(this, GuardBlockActivity::class.java)
                 .putExtra("pkg", pkg).putExtra("name", name).putExtra("locked", locked)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION))
         }
     }
 
-    private fun hideOverlay() {
-        val v = overlay ?: return
-        overlay = null; overlayPkg = ""
-        try { wm.removeView(v) } catch (e: Exception) {}
-    }
+    private fun appName(pkg: String) = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    } catch (ex: Exception) { pkg }
 
     private fun pill(text: String, fill: Int, fg: Int, stroke: Int, click: () -> Unit) = TextView(this).apply {
         this.text = text; textSize = 17f; gravity = Gravity.CENTER; setTextColor(fg); setTypeface(typeface, Typeface.BOLD)
@@ -205,14 +217,13 @@ class GuardService : AccessibilityService() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(12) }
     }
 
-    private fun showOverlay(pkg: String, name: String, locked: Boolean) {
-        hideOverlay()
-        val goHome = {
-            hideOverlay(); performGlobalAction(GLOBAL_ACTION_HOME)
-        }
+    private fun goHome() { hideOverlay(); performGlobalAction(GLOBAL_ACTION_HOME) }
+
+    private fun prepareOverlay() {
+        if (cover != null) return
         val root = object : FrameLayout(this) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) goHome(); return true }
+                if (overlay != null && event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) goHome(); return true }
                 return super.dispatchKeyEvent(event)
             }
         }
@@ -224,36 +235,71 @@ class GuardService : AccessibilityService() {
         col.addView(logo)
         val title = TextView(this); title.textSize = 24f; title.setTextColor(Color.WHITE); title.gravity = Gravity.CENTER
         title.setTypeface(title.typeface, Typeface.BOLD); title.setPadding(0, dp(22), 0, dp(8))
-        title.text = if (locked) "$name is locked right now" else "This isn't available"
         col.addView(title)
         val sub = TextView(this); sub.textSize = 15f; sub.setTextColor(0xFF94A3B8.toInt()); sub.gravity = Gravity.CENTER
-        sub.text = if (locked) "Parental Controls has locked this app for now."
-                   else "$name is not approved on your KosherTech phone.\nYou can ask KosherTech to approve it."
         sub.setPadding(0, 0, 0, dp(22)); col.addView(sub)
         col.addView(pill("Go home", Color.WHITE, Color.BLACK, 0) { goHome() })
-        if (!locked) col.addView(pill("Request access", Color.BLACK, Color.WHITE, Color.WHITE) {
+        val req = pill("Request access", Color.BLACK, Color.WHITE, Color.WHITE) {
+            val name = overlayName; val pkg = overlayPkg
             hideOverlay()
             startActivity(Intent(this, MainActivity::class.java)
                 .putExtra("guard_request_name", name).putExtra("guard_request_pkg", pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-        })
+        }
+        col.addView(req)
         val foot = TextView(this); foot.text = "KosherTech Guard"; foot.textSize = 12f
         foot.setTextColor(0xFF475569.toInt()); foot.gravity = Gravity.CENTER; foot.setPadding(0, dp(30), 0, 0)
         col.addView(foot)
         root.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.visibility = View.INVISIBLE
 
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE)
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, HIDDEN_FLAGS, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or Gravity.START
         wm.addView(root, lp)
-        root.requestFocus()
-        overlay = root; overlayAt = System.currentTimeMillis(); overlayPkg = pkg
+        cover = root; coverLp = lp; coverTitle = title; coverSub = sub; coverRequest = req
     }
 
-    override fun onDestroy() { hideOverlay(); super.onDestroy() }
+    private fun showOverlay(pkg: String, label: String?, locked: Boolean) {
+        prepareOverlay()
+        val root = cover!!; val lp = coverLp!!
+        overlayPkg = pkg; overlayAt = System.currentTimeMillis()
+        // Switch the cover on first (instant), then fill in the app's name.
+        coverTitle?.text = if (locked) "This app is locked right now" else "This isn't available"
+        coverSub?.text = if (locked) "Parental Controls has locked this app for now." else "This is not approved on your KosherTech phone."
+        coverRequest?.visibility = if (locked) View.GONE else View.VISIBLE
+        root.visibility = View.VISIBLE
+        lp.flags = SHOWN_FLAGS
+        wm.updateViewLayout(root, lp)
+        root.requestFocus()
+        overlay = root
+        root.post {
+            val name = label ?: appName(pkg)
+            overlayName = name
+            if (overlay != null && overlayPkg == pkg) {
+                coverTitle?.text = if (locked) "$name is locked right now" else "This isn't available"
+                coverSub?.text = if (locked) "Parental Controls has locked this app for now."
+                                 else "$name is not approved on your KosherTech phone.\nYou can ask KosherTech to approve it."
+            }
+        }
+    }
+
+    private fun hideOverlay() {
+        val root = cover ?: return
+        if (overlay == null) return
+        overlay = null; overlayPkg = ""
+        try {
+            root.visibility = View.INVISIBLE
+            coverLp?.let { it.flags = HIDDEN_FLAGS; wm.updateViewLayout(root, it) }
+        } catch (e: Exception) {}
+    }
+
+    override fun onDestroy() {
+        try { cover?.let { wm.removeView(it) } } catch (e: Exception) {}
+        cover = null; overlay = null
+        super.onDestroy()
+    }
 
     override fun onInterrupt() {}
 }
