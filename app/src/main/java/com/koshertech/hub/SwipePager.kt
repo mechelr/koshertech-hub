@@ -17,9 +17,9 @@ class SwipePager @JvmOverloads constructor(
 
     var onPage: ((Int) -> Unit)? = null
     var page = 0
+        private set
     /** Turned on while arranging the home screen, so dragging an app doesn't flip pages. */
     var locked = false
-        private set
     private var downX = 0f
     private var flingVx = 0
 
