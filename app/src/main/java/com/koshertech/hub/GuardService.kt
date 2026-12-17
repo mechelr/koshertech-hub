@@ -133,7 +133,8 @@ class GuardService : AccessibilityService() {
 
         if (pkg in ESSENTIAL) { hideOverlay(); return }   // calls etc. always get through at once
         if (pkg in approvedApps()) {
-            if (pkg != packageName || System.currentTimeMillis() - overlayAt > 1500) hideOverlay()
+            // The Hub coming up behind the cover never removes it — only its buttons do.
+            if (pkg != packageName && System.currentTimeMillis() - overlayAt > 1500) hideOverlay()
             // Approved apps are still subject to Parental Controls hours / bedtime.
             if (pkg != packageName && pkg != SETTINGS_APP && !ParentalRules.state(this, pkg).allowed) block(pkg, null, locked = true)
             return

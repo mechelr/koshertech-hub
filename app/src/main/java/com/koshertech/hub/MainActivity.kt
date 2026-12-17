@@ -32,6 +32,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.ItemTouchHelper
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.ScrollView
 import android.os.Build
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -103,11 +108,17 @@ class MainActivity : AppCompatActivity() {
 
         ZmanimInfo.load(this)
 
+        applyWallpaper()
         val recycler = findViewById<RecyclerView>(R.id.appList)
         recycler.layoutManager = GridLayoutManager(this, 4)
-        adapter = AppAdapter(allApps) { app -> openOrInstall(app) }
+        rawApps = allApps
+        adapter = AppAdapter(HomeLayout.arrange(this, rawApps)) { app -> openOrInstall(app) }
         recycler.adapter = adapter
         ParentalRules.saveApps(this, allApps)
+        setupHomeGrid(recycler)
+        buildDock()
+        findViewById<View>(R.id.quickBtn).setOnClickListener { openQuick() }
+        setupPullDown()
 
         findViewById<EditText>(R.id.searchBox).addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) { adapter.filter(s?.toString() ?: "") }
@@ -115,7 +126,7 @@ class MainActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
 
-        findViewById<View>(R.id.requestButton).setOnClickListener { showRequestDialog() }
+        findViewById<View>(R.id.requestButton).setOnClickListener { showAccessRequest(null, null) }
         findViewById<View>(R.id.loopholeButton).setOnClickListener { showLoopholeDialog() }
         findViewById<View>(R.id.rateButton).setOnClickListener { showRateDialog() }
         findViewById<View>(R.id.buyPlanButton).setOnClickListener { showBuyPlanDialog() }
@@ -197,13 +208,13 @@ class MainActivity : AppCompatActivity() {
         val name = i?.getStringExtra("guard_request_name") ?: return
         val pkg = i.getStringExtra("guard_request_pkg") ?: ""
         i.removeExtra("guard_request_name")
-        sendToInbox("App request", name + " (" + pkg + ") — requested from the KosherTech Guard page")
-        Toast.makeText(this, "Request sent to KosherTech", Toast.LENGTH_LONG).show()
+        showAccessRequest(name, pkg)
     }
 
     private fun refreshGuardRow() {
         val on = GuardService.isEnabled(this)
         findViewById<View>(R.id.tileGuard).visibility = if (on) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.protectedPill).visibility = if (on) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.guardSub).text = if (on) "On — only approved apps can open" else "Off — tap to turn on"
         val badge = findViewById<TextView>(R.id.guardBadge)
         badge.text = if (on) "ON" else "OFF"
@@ -261,6 +272,252 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    // ===================== NEW HOME (wallpaper · grid · folders · dock · quick settings) =====================
+    private var rawApps: List<AppItem> = emptyList()
+
+    private fun applyWallpaper() {
+        val root = findViewById<View>(R.id.root)
+        root.background = Wallpapers.drawable(Wallpapers.selected(this), resources.displayMetrics.widthPixels)
+    }
+
+    private fun pastNetz(today: List<Zman>): Boolean = try {
+        val t = today.firstOrNull { it.label == "Netz" }?.time ?: ""
+        val f = java.text.SimpleDateFormat("h:mm a", Locale.US).parse(t)
+        val c = java.util.Calendar.getInstance(); val n = java.util.Calendar.getInstance(); n.time = f!!
+        c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE) >
+            n.get(java.util.Calendar.HOUR_OF_DAY) * 60 + n.get(java.util.Calendar.MINUTE)
+    } catch (e: Exception) { false }
+
+    private fun refreshGrid() { adapter.setApps(HomeLayout.arrange(this, rawApps)); if (adapter.editMode) adapter.editMode = true }
+
+    private fun setupHomeGrid(recycler: RecyclerView) {
+        adapter.folderMembers = { name -> HomeLayout.members(this, name, rawApps) }
+        adapter.onLongPress = { if (!adapter.editMode) enterEdit() }
+        adapter.onEditTap = { app -> editMenu(app) }
+        val ith = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
+            ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT, 0) {
+            override fun isLongPressDragEnabled() = adapter.editMode
+            override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
+                adapter.move(vh.adapterPosition, target.adapterPosition); return true
+            }
+            override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {}
+            override fun onSelectedChanged(vh: RecyclerView.ViewHolder?, state: Int) {
+                super.onSelectedChanged(vh, state)
+                if (state == ItemTouchHelper.ACTION_STATE_DRAG) vh?.itemView?.animate()?.scaleX(1.12f)?.scaleY(1.12f)?.setDuration(120)?.start()
+            }
+            override fun clearView(rv: RecyclerView, vh: RecyclerView.ViewHolder) {
+                super.clearView(rv, vh)
+                vh.itemView.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                HomeLayout.saveShown(this@MainActivity, adapter.shownItems())
+            }
+        })
+        ith.attachToRecyclerView(recycler)
+        findViewById<View>(R.id.editDone).setOnClickListener { exitEdit() }
+        findViewById<View>(R.id.editWallpaper).setOnClickListener { Wallpapers.showPicker(this) { applyWallpaper() } }
+    }
+
+    private fun enterEdit() {
+        val pager = findViewById<SwipePager>(R.id.pager)
+        if (pager.page != 0) return
+        adapter.editMode = true; pager.locked = true
+        findViewById<View>(R.id.editBar).visibility = View.VISIBLE
+        findViewById<View>(R.id.editHint).visibility = View.GONE
+        Toast.makeText(this, "Hold and drag apps to move them", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun exitEdit() {
+        adapter.editMode = false; findViewById<SwipePager>(R.id.pager).locked = false
+        findViewById<View>(R.id.editBar).visibility = View.GONE
+        findViewById<View>(R.id.editHint).visibility = View.VISIBLE
+        HomeLayout.saveShown(this, adapter.shownItems())
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (adapter.editMode) { exitEdit(); return }
+        findViewById<SwipePager>(R.id.pager).let { if (it.page != 0) { it.goTo(0); return } }
+        // Home screen: Back does nothing.
+    }
+
+    private fun editMenu(app: AppItem) {
+        if (HomeLayout.isFolder(app)) {
+            val name = HomeLayout.folderName(app)
+            AlertDialog.Builder(this).setTitle(name).setItems(arrayOf("Open folder", "Rename folder")) { _, w ->
+                if (w == 0) showFolder(name) else renameFolder(name)
+            }.show(); return
+        }
+        AlertDialog.Builder(this).setTitle(app.name).setItems(arrayOf("Add to a folder…")) { _, _ -> chooseFolder(app) }.show()
+    }
+
+    private fun chooseFolder(app: AppItem) {
+        val names = HomeLayout.folderNames(this)
+        val items = (names + "➕  New folder…").toTypedArray()
+        AlertDialog.Builder(this).setTitle("Add " + app.name + " to").setItems(items) { _, w ->
+            if (w < names.size) { HomeLayout.addToFolder(this, app.packageName, names[w]); refreshGrid() }
+            else askText("New folder", "Folder name", "") { n -> HomeLayout.addToFolder(this, app.packageName, n); refreshGrid() }
+        }.show()
+    }
+
+    private fun renameFolder(name: String) {
+        askText("Rename folder", "Folder name", name) { n -> HomeLayout.renameFolder(this, name, n); refreshGrid() }
+    }
+
+    private fun askText(title: String, hint: String, value: String, onOk: (String) -> Unit) {
+        val et = EditText(this); et.hint = hint; et.setText(value); et.setSingleLine()
+        val box = FrameLayout(this); box.setPadding(dp(22), dp(8), dp(22), 0); box.addView(et)
+        AlertDialog.Builder(this).setTitle(title).setView(box)
+            .setPositiveButton("Save") { _, _ -> val t = et.text.toString().trim(); if (t.isNotEmpty()) onOk(t) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showFolder(name: String) {
+        val members = HomeLayout.members(this, name, rawApps)
+        val dlg = Dialog(this); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL; box.setPadding(dp(20), dp(20), dp(20), dp(16))
+        box.background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(30).toFloat() }
+        val head = LinearLayout(this); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
+        val t = TextView(this); t.text = name; t.textSize = 22f; t.setTextColor(0xFF0F172A.toInt()); t.setTypeface(t.typeface, Typeface.BOLD)
+        t.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        val rn = TextView(this); rn.text = "Rename"; rn.textSize = 14f; rn.setTextColor(0xFF4F46E5.toInt()); rn.setTypeface(rn.typeface, Typeface.BOLD)
+        rn.setPadding(dp(8), dp(6), dp(4), dp(6)); rn.setOnClickListener { dlg.dismiss(); renameFolder(name) }
+        head.addView(t); head.addView(rn); box.addView(head)
+        val rv = RecyclerView(this); rv.layoutManager = GridLayoutManager(this, 3)
+        val fa = AppAdapter(members) { a -> dlg.dismiss(); openOrInstall(a) }
+        fa.onLongPress = { a ->
+            AlertDialog.Builder(this).setTitle(a.name).setItems(arrayOf("Take out of folder")) { _, _ ->
+                HomeLayout.removeFromFolder(this, a.packageName); dlg.dismiss(); refreshGrid()
+            }.show()
+        }
+        rv.adapter = fa
+        val rlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); rlp.topMargin = dp(12)
+        box.addView(rv, rlp)
+        val hint = TextView(this); hint.text = "Hold an app to take it out"; hint.textSize = 12f; hint.setTextColor(0xFF94A3B8.toInt())
+        hint.gravity = Gravity.CENTER; hint.setPadding(0, dp(8), 0, 0); box.addView(hint)
+        dlg.setContentView(box)
+        dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+        dlg.window?.setLayout(resources.displayMetrics.widthPixels - dp(40), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlg.show()
+    }
+
+    private fun buildDock() {
+        val dock = findViewById<LinearLayout>(R.id.dock); dock.removeAllViews()
+        val dialer = firstInstalled("com.google.android.dialer", "com.android.dialer")
+        val picks = mutableListOf<AppItem>()
+        picks.add(AppItem("Phone", "", dialer, 0xFF16A34A.toInt()))
+        for (n in listOf("Claude", "Camera", "Gallery")) rawApps.firstOrNull { it.name == n }?.let { picks.add(it) }
+        for (a in picks) {
+            val cell = FrameLayout(this)
+            cell.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            val ic = FrameLayout(this)
+            val lp = FrameLayout.LayoutParams(dp(56), dp(56)); lp.gravity = Gravity.CENTER; ic.layoutParams = lp
+            val real = try { packageManager.getApplicationIcon(a.packageName) } catch (e: Exception) { null }
+            val iv = ImageView(this)
+            if (real != null && a.internal.isEmpty()) { iv.setImageDrawable(real); ic.addView(iv, FrameLayout.LayoutParams(dp(56), dp(56))) }
+            else {
+                ic.background = GradientDrawable().apply { setColor(AppStyle.color(a)); cornerRadius = dp(18).toFloat() }
+                val res = AppStyle.icon(a.packageName).let { if (it == 0 && a.name == "Phone") R.drawable.ic_a_phone else it }
+                if (res != 0) { iv.setImageResource(res); iv.setColorFilter(0xFFFFFFFF.toInt()) }
+                val il = FrameLayout.LayoutParams(dp(28), dp(28)); il.gravity = Gravity.CENTER; ic.addView(iv, il)
+            }
+            cell.addView(ic)
+            cell.setOnClickListener {
+                if (a.name == "Phone") {
+                    val li = packageManager.getLaunchIntentForPackage(a.packageName)
+                    if (li != null) startActivity(li) else Toast.makeText(this, "Phone app not found", Toast.LENGTH_SHORT).show()
+                } else openOrInstall(a)
+            }
+            dock.addView(cell)
+        }
+    }
+
+    private fun openQuick() { QuickSettings.show(this) { Wallpapers.showPicker(this) { applyWallpaper() } } }
+
+    /** Pull down at the top of the Home page to open Quick settings. */
+    private fun setupPullDown() {
+        val sv = findViewById<ScrollView>(R.id.pageHome)
+        var downY = -1f; var fired = false
+        sv.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downY = if (sv.scrollY == 0) e.rawY else -1f; fired = false }
+                MotionEvent.ACTION_MOVE -> if (downY >= 0 && !fired && !adapter.editMode && e.rawY - downY > dp(110)) { fired = true; openQuick() }
+            }
+            false
+        }
+    }
+
+    // ===== Request access: reason + permanent / temporary =====
+    private fun showAccessRequest(name: String?, pkg: String?) {
+        val dlg = Dialog(this); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL; box.setPadding(dp(22), dp(22), dp(22), dp(20))
+        box.background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = dp(28).toFloat() }
+        val t = TextView(this); t.text = if (name != null) "Request $name" else "Request an app"
+        t.textSize = 21f; t.setTextColor(0xFF0F172A.toInt()); t.setTypeface(t.typeface, Typeface.BOLD); box.addView(t)
+        val s = TextView(this); s.text = "KosherTech will review your request."; s.textSize = 13f; s.setTextColor(0xFF64748B.toInt())
+        s.setPadding(0, dp(2), 0, dp(14)); box.addView(s)
+        fun field(hint: String, lines: Int): EditText {
+            val et = EditText(this); et.hint = hint; et.textSize = 15f; et.setTextColor(0xFF0F172A.toInt())
+            et.background = GradientDrawable().apply { setColor(0xFFF1F5F9.toInt()); cornerRadius = dp(14).toFloat() }
+            et.setPadding(dp(14), dp(12), dp(14), dp(12)); et.minLines = lines; et.gravity = Gravity.TOP or Gravity.START
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.bottomMargin = dp(10)
+            et.layoutParams = lp; return et
+        }
+        val appField = field("App or website name", 1)
+        if (name == null) box.addView(appField)
+        val reason = field("Why do you need it?", 3); box.addView(reason)
+        val lbl = TextView(this); lbl.text = "How long?"; lbl.textSize = 14f; lbl.setTextColor(0xFF334155.toInt())
+        lbl.setTypeface(lbl.typeface, Typeface.BOLD); lbl.setPadding(0, dp(4), 0, dp(8)); box.addView(lbl)
+
+        var permanent = true; var dur = "1 day"
+        val durations = listOf("1 hour", "1 day", "1 week", "1 month")
+        fun pill(text: String): TextView {
+            val p = TextView(this); p.text = text; p.textSize = 14f; p.gravity = Gravity.CENTER; p.setTypeface(p.typeface, Typeface.BOLD)
+            p.setPadding(dp(10), dp(10), dp(10), dp(10)); return p
+        }
+        fun style(p: TextView, on: Boolean) {
+            p.background = GradientDrawable().apply { setColor(if (on) 0xFF4F46E5.toInt() else 0xFFF1F5F9.toInt()); cornerRadius = dp(14).toFloat() }
+            p.setTextColor(if (on) 0xFFFFFFFF.toInt() else 0xFF334155.toInt())
+        }
+        val modeRow = LinearLayout(this); modeRow.orientation = LinearLayout.HORIZONTAL
+        val pPerm = pill("Permanent"); val pTemp = pill("Temporary")
+        modeRow.addView(pPerm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.marginEnd = dp(5) })
+        modeRow.addView(pTemp, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.marginStart = dp(5) })
+        box.addView(modeRow)
+        val durRow = LinearLayout(this); durRow.orientation = LinearLayout.HORIZONTAL
+        val durPills = durations.map { pill(it) }
+        for ((i, p) in durPills.withIndex()) durRow.addView(p, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { if (i > 0) it.marginStart = dp(6) })
+        box.addView(durRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(8) })
+        fun paint() {
+            style(pPerm, permanent); style(pTemp, !permanent)
+            durRow.visibility = if (permanent) View.GONE else View.VISIBLE
+            for ((i, p) in durPills.withIndex()) { style(p, durations[i] == dur); p.textSize = 12.5f }
+        }
+        pPerm.setOnClickListener { permanent = true; paint() }
+        pTemp.setOnClickListener { permanent = false; paint() }
+        for ((i, p) in durPills.withIndex()) p.setOnClickListener { dur = durations[i]; paint() }
+        paint()
+
+        val send = TextView(this); send.text = "Send request"; send.gravity = Gravity.CENTER; send.textSize = 16f
+        send.setTextColor(0xFFFFFFFF.toInt()); send.setTypeface(send.typeface, Typeface.BOLD); send.setPadding(0, dp(15), 0, dp(15))
+        send.background = GradientDrawable().apply { setColor(0xFF4F46E5.toInt()); cornerRadius = dp(18).toFloat() }
+        box.addView(send, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(18) })
+        val cancel = TextView(this); cancel.text = "Cancel"; cancel.gravity = Gravity.CENTER; cancel.textSize = 14f
+        cancel.setTextColor(0xFF64748B.toInt()); cancel.setPadding(0, dp(12), 0, 0); cancel.setOnClickListener { dlg.dismiss() }
+        box.addView(cancel)
+        send.setOnClickListener {
+            val app = name ?: appField.text.toString().trim()
+            val why = reason.text.toString().trim()
+            if (app.isEmpty()) { Toast.makeText(this, "Write the app name", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            if (why.isEmpty()) { Toast.makeText(this, "Please write a reason", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            val howLong = if (permanent) "Permanent" else "Temporary · $dur"
+            sendToInbox("App request", app + (if (!pkg.isNullOrBlank()) " ($pkg)" else "") + " — " + howLong + " — Reason: " + why)
+            dlg.dismiss()
+        }
+        dlg.setContentView(box)
+        dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+        dlg.window?.setLayout(resources.displayMetrics.widthPixels - dp(32), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlg.show()
+    }
+
     private fun promptPin(onOk: () -> Unit) {
         val pin = getSharedPreferences("ktparental", Context.MODE_PRIVATE).getString("pin", null)
         if (pin == null) { onOk(); return }  // no PIN set -> nothing to enforce
@@ -292,7 +549,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openLockChooser() {
-        val list = adapter.allApps()
+        val list = rawApps
         val names = list.map { it.name }.toTypedArray()
         val pkgs = list.map { it.packageName }
         val lp = getSharedPreferences("ktlock", Context.MODE_PRIVATE)
@@ -380,7 +637,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 have.add(pkg)
             }
-            adapter.setApps(merged)
+            rawApps = merged
+            adapter.setApps(HomeLayout.arrange(this, merged)); buildDock()
             ParentalRules.saveApps(this, merged)   // new pushed apps show up in Parental Controls
         }
         val dp = getSharedPreferences("ktdismiss", Context.MODE_PRIVATE)
@@ -587,6 +845,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.weatherNow).text = "$nowTemp°"
         findViewById<TextView>(R.id.weatherDesc).text = descFor(nowCode) + " · H $hi° L $lo°"
         findViewById<TextView>(R.id.weatherIcon).text = emojiFor(nowCode)
+        findViewById<TextView>(R.id.heroWeatherIcon).text = emojiFor(nowCode)
+        findViewById<TextView>(R.id.heroTemp).text = "$nowTemp°"
+        findViewById<TextView>(R.id.heroDesc).text = descFor(nowCode)
         val hrow = findViewById<LinearLayout>(R.id.weatherHours); hrow.removeAllViews()
         for ((k, h) in hours.withIndex()) {
             val cell = LinearLayout(this); cell.orientation = LinearLayout.VERTICAL; cell.gravity = Gravity.CENTER
@@ -830,6 +1091,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.zmanimLoc).text = ZmanimInfo.locationName() + "  ✎"
         findViewById<TextView>(R.id.zmanimDay).text = if (zmanimOffset == 1) "Tomorrow" else "Today"
         findViewById<TextView>(R.id.candleVal).text = ZmanimInfo.candleLighting()
+        val today = ZmanimInfo.zmanimFor(0)
+        findViewById<TextView>(R.id.heroShkiah).text = today.firstOrNull { it.label == "Shkiah" }?.time ?: "—"
+        val netzDay = if (ZmanimInfo.afterTzeis() || pastNetz(today)) 1 else 0
+        findViewById<TextView>(R.id.heroNetz).text = ZmanimInfo.zmanimFor(netzDay).firstOrNull { it.label == "Netz" }?.time ?: "—"
+        findViewById<TextView>(R.id.heroNetzLabel).text = if (netzDay == 1) "Netz · tomorrow" else "Netz"
 
         val styles = listOf(0xFFEDE9FE to 0xFF6D28D9, 0xFFFEF3C7 to 0xFFB45309, 0xFFDBEAFE to 0xFF1D4ED8,
                             0xFFD1FAE5 to 0xFF047857, 0xFFFFE4E6 to 0xFFBE123C, 0xFFCCFBF1 to 0xFF0F766E)
@@ -884,8 +1150,8 @@ class MainActivity : AppCompatActivity() {
 
     // ===== SWIPE PAGES: Home · My Apps · Parental Controls =====
     private val hints = arrayOf("Swipe for your apps →", "← Home  ·  Parental controls →", "← Swipe back to apps")
-    private val dotColors = intArrayOf(0xFF2563EB.toInt(), 0xFFEC4899.toInt(), 0xFF10B981.toInt())
-    private val dotSoft = intArrayOf(0xFFC7D2FE.toInt(), 0xFFFBCFE8.toInt(), 0xFFA7F3D0.toInt())
+    private val dotColors = intArrayOf(0xFF4F46E5.toInt(), 0xFF4F46E5.toInt(), 0xFF4F46E5.toInt())
+    private val dotSoft = intArrayOf(0xFFCBD5E1.toInt(), 0xFFCBD5E1.toInt(), 0xFFCBD5E1.toInt())
     private fun setupPager() {
         val pager = findViewById<SwipePager>(R.id.pager)
         pager.onPage = { paintDots(it) }
@@ -1062,6 +1328,7 @@ class MainActivity : AppCompatActivity() {
     // IMPORTANT: this never opens the Play Store or any app store. Approved apps
     // are installed by KosherTech (via MDM), so the customer can never browse a store.
     private fun openOrInstall(app: AppItem) {
+        if (HomeLayout.isFolder(app)) { showFolder(HomeLayout.folderName(app)); return }
         // Locked app? Require the parent PIN before opening.
         if (isLocked(app.packageName)) {
             promptPin { doOpenOrInstall(app) }

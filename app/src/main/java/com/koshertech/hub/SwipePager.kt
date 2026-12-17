@@ -17,6 +17,8 @@ class SwipePager @JvmOverloads constructor(
 
     var onPage: ((Int) -> Unit)? = null
     var page = 0
+    /** Turned on while arranging the home screen, so dragging an app doesn't flip pages. */
+    var locked = false
         private set
     private var downX = 0f
     private var flingVx = 0
@@ -41,6 +43,7 @@ class SwipePager @JvmOverloads constructor(
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) { downX = ev.x; flingVx = 0 }
+        if (locked) return false
         return super.onInterceptTouchEvent(ev)
     }
 

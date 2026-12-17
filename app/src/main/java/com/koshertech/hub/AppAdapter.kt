@@ -15,6 +15,21 @@ class AppAdapter(
     private var all = initial.toMutableList()
     private var shown = all.toMutableList()
 
+    /** Edit mode: tiles wiggle, can be dragged, and a tap opens the tile menu. */
+    var editMode = false
+        set(v) { field = v; notifyDataSetChanged() }
+    var onLongPress: ((AppItem) -> Unit)? = null
+    var onEditTap: ((AppItem) -> Unit)? = null
+    /** Apps inside a folder (for its 2×2 preview). */
+    var folderMembers: ((String) -> List<AppItem>)? = null
+
+    fun shownItems(): List<AppItem> = shown
+    fun move(from: Int, to: Int) {
+        if (from !in shown.indices || to !in shown.indices) return
+        val it = shown.removeAt(from); shown.add(to, it); all = shown.toMutableList()
+        notifyItemMoved(from, to)
+    }
+
     // Replace the whole app list (used when the backend pushes apps).
     fun setApps(newList: List<AppItem>) {
         all = newList.toMutableList()
@@ -34,6 +49,7 @@ class AppAdapter(
     }
 
     class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val folderGrid: android.widget.GridLayout = view.findViewById(R.id.folderGrid)
         val icon: View = view.findViewById(R.id.icon)
         val appIcon: android.widget.ImageView = view.findViewById(R.id.appIcon)
         val iconLetter: TextView = view.findViewById(R.id.iconLetter)
@@ -46,10 +62,40 @@ class AppAdapter(
         return VH(view)
     }
 
+    private fun miniIcon(ctx: android.content.Context, a: AppItem, px: Int): View {
+        val real = if (a.internal.isEmpty()) try { ctx.packageManager.getApplicationIcon(a.packageName) } catch (e: Exception) { null } else null
+        val iv = android.widget.ImageView(ctx)
+        val lp = android.widget.GridLayout.LayoutParams(); lp.width = px; lp.height = px
+        val m = (2 * ctx.resources.displayMetrics.density).toInt(); lp.setMargins(m, m, m, m); iv.layoutParams = lp
+        if (real != null) iv.setImageDrawable(real)
+        else {
+            iv.background = GradientDrawable().apply { setColor(AppStyle.color(a)); cornerRadius = px / 3.5f }
+            val ic = AppStyle.icon(a); if (ic != 0) { iv.setImageResource(ic); val p = px / 5; iv.setPadding(p, p, p, p) }
+        }
+        return iv
+    }
+
     override fun onBindViewHolder(holder: VH, position: Int) {
         val app = shown[position]
         val ctx = holder.itemView.context
         holder.name.text = app.name
+        holder.itemView.rotation = if (editMode) (if (position % 2 == 0) -1.6f else 1.6f) else 0f
+        holder.itemView.setOnLongClickListener { onLongPress?.invoke(app); true }
+
+        // ----- folder tile: white square with a 2x2 preview of its apps -----
+        if (HomeLayout.isFolder(app)) {
+            val d0 = holder.icon.background.mutate() as GradientDrawable
+            d0.setColor(0xFFFFFFFF.toInt())
+            holder.appIcon.visibility = View.GONE; holder.iconLetter.visibility = View.GONE
+            holder.folderGrid.visibility = View.VISIBLE; holder.folderGrid.removeAllViews()
+            val px = (21 * ctx.resources.displayMetrics.density).toInt()
+            for (m in (folderMembers?.invoke(HomeLayout.folderName(app)) ?: emptyList()).take(4)) holder.folderGrid.addView(miniIcon(ctx, m, px))
+            holder.category.visibility = View.GONE
+            holder.itemView.alpha = 1f
+            holder.itemView.setOnClickListener { if (editMode) onEditTap?.invoke(app) else onOpen(app) }
+            return
+        }
+        holder.folderGrid.visibility = View.GONE
         val d = holder.icon.background.mutate() as GradientDrawable
         val installed = app.internal.isNotEmpty() || ctx.packageManager.getLaunchIntentForPackage(app.packageName) != null
         // The app's REAL icon, read from the phone (same icon the normal launcher shows).
@@ -95,6 +141,7 @@ class AppAdapter(
             holder.category.text = "\uD83D\uDD12 " + (if (st.label == "Blocked") "LOCKED" else st.label.uppercase())
             holder.category.setTextColor(0xFF64748B.toInt())
             holder.itemView.setOnClickListener {
+                if (editMode) { onEditTap?.invoke(app); return@setOnClickListener }
                 val extra = if (st.label.startsWith("Opens")) " · " + st.label.lowercase() else ""
                 android.widget.Toast.makeText(ctx, app.name + " is locked by Parental Controls" + extra,
                     android.widget.Toast.LENGTH_SHORT).show()
@@ -103,8 +150,8 @@ class AppAdapter(
         }
         holder.itemView.alpha = 1f
 
-        // The whole tile opens (or installs) the app.
-        holder.itemView.setOnClickListener { onOpen(app) }
+        // The whole tile opens (or installs) the app; in edit mode it opens the tile menu.
+        holder.itemView.setOnClickListener { if (editMode) onEditTap?.invoke(app) else onOpen(app) }
     }
 
     override fun getItemCount() = shown.size
