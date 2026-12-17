@@ -755,20 +755,23 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.updateAction).visibility = View.GONE
     }
 
-    private fun downloadAndInstall(apkUrl: String) {
-        Toast.makeText(this, "Downloading update…", Toast.LENGTH_SHORT).show()
+    private fun downloadAndInstall(apkUrl: String, targetPkg: String = packageName) {
+        Toast.makeText(this, if (targetPkg == packageName) "Downloading update…" else "Downloading…", Toast.LENGTH_SHORT).show()
         Thread {
             try {
                 val conn = URL(apkUrl).openConnection() as HttpURLConnection
                 conn.connectTimeout = 15000
                 conn.readTimeout = 30000
                 conn.instanceFollowRedirects = true
-                val apk = File(getExternalFilesDir(null), "KosherTechHub-update.apk")
+                val apk = File(getExternalFilesDir(null), targetPkg + ".apk")
                 conn.inputStream.use { input -> FileOutputStream(apk).use { out -> input.copyTo(out) } }
                 conn.disconnect()
                 runOnUiThread {
                     if (!SelfUpdater.canInstall(this)) askInstallPermission()
-                    else try { SelfUpdater.install(this, apk, packageName) } catch (e: Exception) { launchInstall(apk) }
+                    else try {
+                        SelfUpdater.install(this, apk, targetPkg)
+                        Toast.makeText(this, "Installing…", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) { launchInstall(apk) }
                 }
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, "Update failed: " + e.message, Toast.LENGTH_LONG).show() }
@@ -1102,7 +1105,7 @@ class MainActivity : AppCompatActivity() {
         if (app.apkUrl.isNotBlank() && !ParentalRules.blockInstalls(this)) {
             // Approved APK hosted by KosherTech -> install it directly, no Play Store.
             Toast.makeText(this, "Installing " + app.name + "…", Toast.LENGTH_SHORT).show()
-            downloadAndInstall(app.apkUrl)
+            downloadAndInstall(app.apkUrl, app.packageName)
         } else {
             showInstallRequestDialog(app)   // no hosted APK yet -> safe request, no store
         }

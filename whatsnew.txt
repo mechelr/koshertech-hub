@@ -1,1 +1,1 @@
-🔒 New: Phone protection (blocks safe mode, reset, uninstalling) for phones set up by KosherTech.
+Fixed: Zemer and KosherTech Settings install straight from their Hub tiles.

@@ -33,7 +33,7 @@ object SelfUpdater {
     } catch (e: Exception) { -1L }
 
     fun canInstall(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()
+        Build.VERSION.SDK_INT < 26 || DeviceOwner.isOwner(ctx) || ctx.packageManager.canRequestPackageInstalls()
 
     private fun get(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
