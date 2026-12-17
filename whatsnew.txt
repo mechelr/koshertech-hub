@@ -1,1 +1,1 @@
-⬆️ KosherTech now updates itself automatically — no tap needed. Also keeps the Settings app up to date.
+🛡️ New: KosherTech Guard — only approved apps can open; anything else shows the KosherTech page. Turn it on in Parental Controls.

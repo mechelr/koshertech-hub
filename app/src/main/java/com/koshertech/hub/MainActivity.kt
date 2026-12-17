@@ -139,6 +139,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileHelp).setOnClickListener { showHelp() }
         findViewById<View>(R.id.tileMirror).setOnClickListener { startActivity(Intent(this, MirrorActivity::class.java)) }
         findViewById<View>(R.id.tileAppLock).setOnClickListener { showAppLock() }
+        findViewById<View>(R.id.tileGuard).setOnClickListener { guardTapped() }
+        handleGuardRequest(intent)
 
         maybeShowMirror()
 
@@ -180,6 +182,73 @@ class MainActivity : AppCompatActivity() {
         val et = EditText(this)
         et.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
         return et
+    }
+
+    // ===== KOSHERTECH GUARD =====
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent); setIntent(intent); handleGuardRequest(intent)
+    }
+
+    private fun handleGuardRequest(i: Intent?) {
+        val name = i?.getStringExtra("guard_request_name") ?: return
+        val pkg = i.getStringExtra("guard_request_pkg") ?: ""
+        i.removeExtra("guard_request_name")
+        sendToInbox("App request", name + " (" + pkg + ") — requested from the KosherTech Guard page")
+        Toast.makeText(this, "Request sent to KosherTech", Toast.LENGTH_LONG).show()
+    }
+
+    private fun refreshGuardRow() {
+        val on = GuardService.isEnabled(this)
+        findViewById<TextView>(R.id.guardSub).text = if (on) "On — only approved apps can open" else "Off — tap to turn on"
+        val badge = findViewById<TextView>(R.id.guardBadge)
+        badge.text = if (on) "ON" else "OFF"
+        badge.setTextColor(if (on) 0xFF047857.toInt() else 0xFFBE123C.toInt())
+        badge.setBackgroundResource(if (on) R.drawable.bg_p_green else R.drawable.bg_p_red)
+    }
+
+    private fun openAccessibility() {
+        try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        catch (e: Exception) { Toast.makeText(this, "Couldn't open Accessibility settings", Toast.LENGTH_LONG).show() }
+    }
+
+    private fun guardTapped() {
+        if (GuardService.isEnabled(this)) {
+            AlertDialog.Builder(this).setTitle("KosherTech Guard is on")
+                .setMessage("Only apps on your KosherTech home screen (and the phone's calling and keyboard) can open. Anything else shows the KosherTech page.\n\nTo approve an app, push it from the KosherTech dashboard.")
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Turn off (PIN)") { _, _ ->
+                    requirePin { GuardService.setRequired(this, false); GuardService.allowSettingsFor(this, 3); openAccessibility() }
+                }.show()
+        } else {
+            AlertDialog.Builder(this).setTitle("Turn on KosherTech Guard")
+                .setMessage("On the next screen tap \"KosherTech Guard\" (it may be under \"Downloaded apps\" or \"Installed apps\"), turn it on and tap Allow. Then come back.")
+                .setPositiveButton("Open") { _, _ -> openAccessibility() }
+                .setNegativeButton("Later", null).show()
+        }
+    }
+
+    /** Opens a phone-Settings screen; with Guard on, a parent PIN unlocks Settings for 3 minutes first. */
+    private fun openPhoneSetting(intent: Intent) {
+        val go = { try { startActivity(intent) } catch (e: Exception) { Toast.makeText(this, "Couldn't open that setting", Toast.LENGTH_LONG).show() } }
+        if (!GuardService.isEnabled(this)) { go(); return }
+        requirePin { GuardService.allowSettingsFor(this, 3); go() }
+    }
+
+    private var guardDialog: AlertDialog? = null
+    /** Guard was on before and is now off: the phone stays locked until it's back on. */
+    private fun guardLockCheck(): Boolean {
+        val off = GuardService.isRequired(this) && !GuardService.isEnabled(this)
+        if (!off) { guardDialog?.dismiss(); guardDialog = null; return false }
+        if (guardDialog?.isShowing == true) return true
+        guardDialog = AlertDialog.Builder(this).setTitle("KosherTech Guard is off")
+            .setMessage("This phone is locked until KosherTech Guard is turned back on.\n\nTap Turn on, then turn on \"KosherTech Guard\" and tap Allow.")
+            .setCancelable(false)
+            .setPositiveButton("Turn on") { _, _ -> guardDialog = null; openAccessibility() }
+            .setNeutralButton("Parent (PIN)") { _, _ ->
+                guardDialog = null
+                requirePin { GuardService.setRequired(this, false); Toast.makeText(this, "Guard is no longer required", Toast.LENGTH_SHORT).show() }
+            }.show()
+        return true
     }
 
     private fun promptPin(onOk: () -> Unit) {
@@ -674,8 +743,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this).setTitle("Allow automatic updates")
             .setMessage("To update by itself, KosherTech needs permission to install updates. Turn on \"Allow from this source\" on the next screen, then come back.")
             .setPositiveButton("Open") { _, _ ->
-                try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName))) }
-                catch (e: Exception) { Toast.makeText(this, "Couldn't open the setting", Toast.LENGTH_LONG).show() }
+                openPhoneSetting(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + packageName)))
             }.setNegativeButton("Later", null).show()
     }
 
@@ -708,6 +776,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         adapter.notifyDataSetChanged()
         refreshScreenTime(); refreshParentalRows(); tickClock()
+        refreshGuardRow(); guardLockCheck()
         if (System.currentTimeMillis() - lastUpdateCheck > 60 * 60_000) {
             lastUpdateCheck = System.currentTimeMillis()
             if (SelfUpdater.canInstall(this)) SelfUpdater.checkAndInstall(this) else checkForUpdate()
@@ -843,7 +912,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.screenCard).setOnClickListener {
             if (!ParentalRules.hasUsageAccess(this)) {
                 Toast.makeText(this, "Turn on Usage access for KosherTech Hub", Toast.LENGTH_LONG).show()
-                try { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } catch (e: Exception) {}
+                openPhoneSetting(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
             } else requirePin { pickLimit() }
         }
         refreshScreenTime()
@@ -970,6 +1039,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun doOpenOrInstall(app: AppItem) {
+        if (guardLockCheck()) return
         if (!ParentalRules.state(this, app.packageName).allowed) {
             Toast.makeText(this, app.name + " is locked by Parental Controls", Toast.LENGTH_SHORT).show()
             return

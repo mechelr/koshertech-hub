@@ -465,6 +465,26 @@
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E8ECF6"/>
 
+                        <LinearLayout android:id="@+id/tileGuard" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="14dp" android:paddingBottom="14dp"
+                            android:clickable="true" android:focusable="true">
+                            <FrameLayout android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_p_green">
+                                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                    android:src="@drawable/ic_x_shield" app:tint="#047857" android:contentDescription="@null"/>
+                            </FrameLayout>
+                            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                                android:orientation="vertical" android:layout_marginStart="12dp">
+                                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                    android:text="KosherTech Guard" android:textColor="@color/ink" android:textSize="16sp" android:fontFamily="@font/inter_black" android:maxLines="1"/>
+                                <TextView android:id="@+id/guardSub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                    android:text="Off — tap to turn on" android:textColor="@color/slate" android:textSize="13sp" android:fontFamily="@font/inter_bold"/>
+                            </LinearLayout>
+                            <TextView android:id="@+id/guardBadge" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:text="OFF" android:textColor="#BE123C" android:textSize="12sp" android:fontFamily="@font/inter_black"
+                                android:background="@drawable/bg_p_red" android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="5dp" android:paddingBottom="5dp"/>
+                        </LinearLayout>
+                        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E8ECF6"/>
+
                         <LinearLayout android:id="@+id/tileAppHours" android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="14dp" android:paddingBottom="14dp"
                             android:clickable="true" android:focusable="true">

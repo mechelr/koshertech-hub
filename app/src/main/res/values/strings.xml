@@ -3,4 +3,6 @@
     <string name="app_name">KosherTech Hub</string>
     <string name="brand">KosherTech</string>
     <string name="tagline">SECURE · FILTERED · FOCUSED</string>
+    <string name="guard_name">KosherTech Guard</string>
+    <string name="guard_description">KosherTech Guard keeps this phone filtered. It checks which app or screen is open and covers anything that is not approved with the KosherTech page. Nothing leaves the phone.</string>
 </resources>
