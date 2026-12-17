@@ -49,6 +49,12 @@ class GuardService : AccessibilityService() {
             "com.android.stk", "com.android.simappdialog"
         )
 
+        /** Screens that must never stay hidden behind the black page. */
+        val CALLS = setOf("com.android.server.telecom", "com.android.phone", "com.android.incallui",
+            "com.google.android.dialer", "com.android.dialer", "com.android.emergency",
+            "com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver",
+            "com.google.android.deskclock", "com.android.deskclock")
+
         /** Phone-Settings screens that are never allowed, even when opened from KosherTech Settings. */
         val BLOCKED_SETTINGS_PHRASES = listOf(
             "reset options", "erase all data", "factory reset", "developer options", "usb debugging",
@@ -125,16 +131,18 @@ class GuardService : AccessibilityService() {
             else if (prev != ANDROID_SETTINGS && prev !in keyboards) settingsOk = false
             val ok = settingsOk && !screenHasBlockedPhrase()
             lastFront = pkg
-            if (!ok) block(pkg, "Phone settings") else hideOverlay()
+            if (!ok) block(pkg, "Phone settings")
             return
         }
         settingsOk = false
         lastFront = pkg
 
-        if (pkg in ESSENTIAL) { hideOverlay(); return }   // calls etc. always get through at once
+        if (pkg in ESSENTIAL) {
+            if (pkg in CALLS) hideOverlay()                // an incoming call or alarm always gets through
+            return
+        }
         if (pkg in approvedApps()) {
-            // The Hub coming up behind the cover never removes it — only its buttons do.
-            if (pkg != packageName && System.currentTimeMillis() - overlayAt > 1500) hideOverlay()
+            // The black page never goes away by itself — only its buttons (or a phone call) remove it.
             // Approved apps are still subject to Parental Controls hours / bedtime.
             if (pkg != packageName && pkg != SETTINGS_APP && !ParentalRules.state(this, pkg).allowed) block(pkg, null, locked = true)
             return
@@ -164,6 +172,7 @@ class GuardService : AccessibilityService() {
     // milliseconds instead of the ~0.5s it takes to open a page. The blocked app is sent home underneath.
     private var overlay: View? = null
     private var overlayAt = 0L
+    private var overlayPkg = ""
     private val wm by lazy { getSystemService(Context.WINDOW_SERVICE) as WindowManager }
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -172,9 +181,9 @@ class GuardService : AccessibilityService() {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
         } catch (ex: Exception) { pkg }
         lastBlock = System.currentTimeMillis()
+        if (overlay != null && overlayPkg == pkg) return     // already covered
         try {
-            showOverlay(pkg, name, locked)
-            performGlobalAction(GLOBAL_ACTION_HOME)          // the blocked app goes away behind the cover
+            showOverlay(pkg, name, locked)                    // stays until "Go home" / "Request access"
         } catch (e: Exception) {
             // Fallback: the black page as a normal screen.
             startActivity(Intent(this, GuardBlockActivity::class.java)
@@ -185,7 +194,7 @@ class GuardService : AccessibilityService() {
 
     private fun hideOverlay() {
         val v = overlay ?: return
-        overlay = null
+        overlay = null; overlayPkg = ""
         try { wm.removeView(v) } catch (e: Exception) {}
     }
 
@@ -241,7 +250,7 @@ class GuardService : AccessibilityService() {
         lp.gravity = Gravity.TOP or Gravity.START
         wm.addView(root, lp)
         root.requestFocus()
-        overlay = root; overlayAt = System.currentTimeMillis()
+        overlay = root; overlayAt = System.currentTimeMillis(); overlayPkg = pkg
     }
 
     override fun onDestroy() { hideOverlay(); super.onDestroy() }
