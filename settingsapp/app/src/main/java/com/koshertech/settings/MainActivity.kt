@@ -42,11 +42,24 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileLed).setOnClickListener { openLed() }
         findViewById<View>(R.id.tileBattery).setOnClickListener { openBattery() }
         findViewById<View>(R.id.tileKeyboard).setOnClickListener { openKeyboardLanguages() }
+        findViewById<View>(R.id.tileParental).setOnClickListener { openHub("parental") }
+        findViewById<View>(R.id.ktBubble).setOnClickListener { openHub("panel") }
 
         initFlash()
         paintRotate()
 
         findViewById<TextView>(R.id.deviceModel).text = Build.MANUFACTURER + " " + Build.MODEL
+    }
+
+    /** Parental controls and the KosherTech account panel live in the KosherTech Hub. */
+    private fun openHub(what: String) {
+        try {
+            startActivity(Intent().setClassName("com.koshertech.hub", "com.koshertech.hub.MainActivity")
+                .putExtra("kt_open", what).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Please update KosherTech Hub", Toast.LENGTH_LONG).show()
+        }
     }
 
     // ---- Flashlight (LED torch) ----
@@ -71,7 +84,7 @@ class MainActivity : AppCompatActivity() {
             cm.setTorchMode(id, torchOn)
             val tv = findViewById<TextView>(R.id.flashState)
             tv.text = if (torchOn) "On" else "Off"
-            tv.setTextColor(if (torchOn) 0xFF22D3EE.toInt() else 0xFF8599C0.toInt())
+            tv.setTextColor(if (torchOn) 0xFF1A73E8.toInt() else 0xFF80868B.toInt())
         } catch (e: Exception) { Toast.makeText(this, "Couldn't toggle the flashlight.", Toast.LENGTH_SHORT).show() }
     }
 
@@ -83,7 +96,7 @@ class MainActivity : AppCompatActivity() {
         val tv = findViewById<TextView>(R.id.rotateState)
         val on = isAutoRotate()
         tv.text = if (on) "On" else "Off"
-        tv.setTextColor(if (on) 0xFF22D3EE.toInt() else 0xFF8599C0.toInt())
+        tv.setTextColor(if (on) 0xFF1A73E8.toInt() else 0xFF80868B.toInt())
     }
 
     private fun toggleRotate() {

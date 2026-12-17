@@ -48,6 +48,7 @@ class SwipePager @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (locked) return false
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) { downX = ev.x; flingVx = 0 }
         val handled = super.onTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {

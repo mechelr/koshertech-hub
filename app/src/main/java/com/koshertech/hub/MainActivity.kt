@@ -178,6 +178,7 @@ class MainActivity : AppCompatActivity() {
 
         deviceId = ensureDeviceId()
         syncBackend()
+        handleKtOpen(intent)
     }
 
     // ===== MORNING MIRROR: pop up on first launch and once a day =====
@@ -207,6 +208,11 @@ class MainActivity : AppCompatActivity() {
     // ===== KOSHERTECH GUARD =====
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); setIntent(intent); handleGuardRequest(intent)
+        if (intent.getStringExtra("kt_open") != null) handleKtOpen(intent)
+        else if (intent.hasCategory(Intent.CATEGORY_HOME)) {   // Home button: back to the apps
+            if (drawerOpen) closeDrawer()
+            findViewById<SwipePager>(R.id.pager).goTo(0)
+        }
     }
 
     private fun handleGuardRequest(i: Intent?) {
@@ -331,7 +337,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exitEdit() {
-        adapter.editMode = false; findViewById<SwipePager>(R.id.pager).locked = false
+        adapter.editMode = false
         findViewById<View>(R.id.editBar).visibility = View.GONE
         findViewById<View>(R.id.editHint).visibility = View.VISIBLE
         HomeLayout.saveShown(this, adapter.shownItems())
@@ -341,7 +347,7 @@ class MainActivity : AppCompatActivity() {
     override fun onBackPressed() {
         if (drawerOpen) { closeDrawer(); return }
         if (adapter.editMode) { exitEdit(); return }
-        findViewById<SwipePager>(R.id.pager).let { if (it.page != 0) { it.goTo(0); return } }
+        findViewById<SwipePager>(R.id.pager).let { if (it.page != 0) { closeParental(); return } }
         // Home screen: Back does nothing.
     }
 
@@ -436,6 +442,108 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ===== Opened from KosherTech Settings =====
+    private var parentalFromSettings = false
+    private fun handleKtOpen(i: Intent?) {
+        val what = i?.getStringExtra("kt_open") ?: return
+        i.removeExtra("kt_open")
+        when (what) {
+            "parental" -> openParental(true)
+            "panel" -> showKtPanel(true)
+        }
+    }
+
+    private fun openParental(fromSettings: Boolean) {
+        if (drawerOpen) closeDrawer()
+        parentalFromSettings = fromSettings
+        refreshParentalRows(); refreshGuardRow(); refreshProtectRow()
+        findViewById<SwipePager>(R.id.pager).goTo(1, false)
+    }
+
+    private fun closeParental() {
+        findViewById<SwipePager>(R.id.pager).goTo(0, false)
+        if (parentalFromSettings) {
+            parentalFromSettings = false
+            backToSettings()
+        }
+    }
+
+    /** Short KosherTech ID to read out on the phone (matches the dashboard search). */
+    private fun ktId(): String = (if (::deviceId.isInitialized) deviceId else ensureDeviceId()).replace("-", "").take(8).uppercase()
+
+    /** The KosherTech account panel: ID, support, plan, payment, chat. */
+    private fun backToSettings() {
+        packageManager.getLaunchIntentForPackage("com.koshertech.settings")?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(it) } catch (e: Exception) {}
+        }
+    }
+
+    private fun showKtPanel(fromSettings: Boolean = false) {
+        var chosen = false
+        val dlg = Dialog(this); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL; box.setPadding(dp(22), dp(14), dp(22), dp(22))
+        box.background = GradientDrawable().apply {
+            setColor(0xFFFFFFFF.toInt()); cornerRadii = floatArrayOf(dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), 0f, 0f, 0f, 0f)
+        }
+        val grab = View(this); grab.background = GradientDrawable().apply { setColor(0x33000000); cornerRadius = dp(2).toFloat() }
+        box.addView(grab, LinearLayout.LayoutParams(dp(32), dp(4)).also { it.gravity = Gravity.CENTER_HORIZONTAL; it.bottomMargin = dp(16) })
+        val head = LinearLayout(this); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
+        val logo = ImageView(this); logo.setImageResource(R.drawable.ic_logo); head.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
+        val ht = TextView(this); ht.text = "KosherTech"; ht.textSize = 21f; ht.setTextColor(0xFF1B1C1F.toInt()); ht.setTypeface(ht.typeface, Typeface.BOLD)
+        ht.setPadding(dp(12), 0, 0, 0); head.addView(ht); box.addView(head)
+
+        // ID card
+        val idCard = LinearLayout(this); idCard.orientation = LinearLayout.VERTICAL; idCard.setPadding(dp(18), dp(16), dp(18), dp(16))
+        idCard.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF4F5BD5.toInt(), 0xFF7B61FF.toInt())).apply { cornerRadius = dp(22).toFloat() }
+        val l1 = TextView(this); l1.text = "Your KosherTech ID"; l1.textSize = 13f; l1.setTextColor(0xFFDDE1FF.toInt())
+        val idv = TextView(this); idv.text = ktId().chunked(4).joinToString(" "); idv.textSize = 30f; idv.setTextColor(0xFFFFFFFF.toInt())
+        idv.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); idv.letterSpacing = 0.08f; idv.setPadding(0, dp(4), 0, dp(2))
+        val l2 = TextView(this); l2.text = "Tell this to KosherTech when you call for help"; l2.textSize = 12.5f; l2.setTextColor(0xFFDDE1FF.toInt())
+        idCard.addView(l1); idCard.addView(idv); idCard.addView(l2)
+        box.addView(idCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(16) })
+
+        data class Item(val icon: String, val label: String, val tint: Int, val go: () -> Unit)
+        val items = listOf(
+            Item("💬", "Live chat", 0xFFE8F0FE.toInt()) { startActivity(Intent(this, ChatActivity::class.java)) },
+            Item("❓", "Help & support", 0xFFE6F4EA.toInt()) { showHelp() },
+            Item("⭐", "Buy a plan", 0xFFFEF7E0.toInt()) { showBuyPlanDialog() },
+            Item("💳", "Update payment", 0xFFFCE8E6.toInt()) { showPaymentDialog(null) },
+            Item("🚩", "Report a loophole", 0xFFF3E8FD.toInt()) { showLoopholeDialog() },
+            Item("👍", "Rate us", 0xFFE0F7FA.toInt()) { showRateDialog() },
+            Item("⬇️", "Check for updates", 0xFFE8EAED.toInt()) {
+                val url = pendingApkUrl
+                if (url != null) downloadAndInstall(url) else { setChecking(); checkForUpdate() }
+                Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
+            },
+            Item("🪞", "Morning mirror", 0xFFFFF0E5.toInt()) { startActivity(Intent(this, MirrorActivity::class.java)) }
+        )
+        var row: LinearLayout? = null
+        for ((i, it) in items.withIndex()) {
+            if (i % 2 == 0) { row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
+                box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(10) }) }
+            val cell = LinearLayout(this); cell.orientation = LinearLayout.HORIZONTAL; cell.gravity = Gravity.CENTER_VERTICAL
+            cell.setPadding(dp(12), dp(14), dp(10), dp(14))
+            cell.background = GradientDrawable().apply { setColor(it.tint); cornerRadius = dp(18).toFloat() }
+            val ic = TextView(this); ic.text = it.icon; ic.textSize = 17f
+            val tx = TextView(this); tx.text = it.label; tx.textSize = 14f; tx.setTextColor(0xFF1B1C1F.toInt()); tx.setTypeface(tx.typeface, Typeface.BOLD)
+            tx.setPadding(dp(10), 0, 0, 0); tx.maxLines = 2
+            cell.addView(ic); cell.addView(tx)
+            cell.setOnClickListener { _ -> chosen = true; dlg.dismiss(); it.go() }
+            row!!.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { lp -> if (i % 2 == 1) lp.marginStart = dp(10) })
+        }
+        val ver = TextView(this); ver.text = "KosherTech Hub " + installedVersionName(); ver.textSize = 12f; ver.setTextColor(0xFF80868B.toInt())
+        ver.gravity = Gravity.CENTER; ver.setPadding(0, dp(16), 0, 0); box.addView(ver)
+        dlg.setContentView(box)
+        dlg.window?.let { w ->
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            w.setGravity(Gravity.BOTTOM)
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            w.setWindowAnimations(android.R.style.Animation_InputMethod)
+        }
+        dlg.setOnDismissListener { if (fromSettings && !chosen) backToSettings() }
+        dlg.show()
+    }
+
     // ===== All apps drawer =====
     private lateinit var drawerAdapter: AppAdapter
     private var drawerOpen = false
@@ -505,7 +613,7 @@ class MainActivity : AppCompatActivity() {
             .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction { d.visibility = View.GONE }.start()
     }
 
-    private fun openQuick() { QuickSettings.show(this) { Wallpapers.showPicker(this) { applyWallpaper() } } }
+    private fun openQuick() { QuickSettings.show(this, { Wallpapers.showPicker(this) { applyWallpaper() } }, { showKtPanel(false) }) }
 
     /** Pull down at the top of the Home page to open Quick settings. */
     private fun setupPullDown() {
@@ -1261,6 +1369,8 @@ class MainActivity : AppCompatActivity() {
     private val dotSoft = intArrayOf(0xFFCBD5E1.toInt(), 0xFFCBD5E1.toInt(), 0xFFCBD5E1.toInt())
     private fun setupPager() {
         val pager = findViewById<SwipePager>(R.id.pager)
+        pager.locked = true   // one page: just the apps (Parental Controls opens from KosherTech Settings)
+        findViewById<View>(R.id.parentalBack).setOnClickListener { closeParental() }
         pager.onPage = { paintDots(it) }
         paintDots(0)
         findViewById<View>(R.id.pagerHint).setOnClickListener {

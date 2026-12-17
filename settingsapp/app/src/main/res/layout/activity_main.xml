@@ -1,475 +1,268 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_root">
+    android:background="@color/s_bg">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
+        android:scrollbars="none" android:overScrollMode="never">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="34dp" android:paddingBottom="110dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <!-- Header -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="14dp">
-                <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:src="@drawable/ic_logo"
-                    android:contentDescription="Settings"/>
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:layout_marginStart="11dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Settings"
-                        android:textColor="@color/white"
-                        android:textStyle="bold"
-                        android:textSize="22sp"/>
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="KOSHERTECH"
-                        android:textColor="@color/muted"
-                        android:textSize="9sp"
-                        android:letterSpacing="0.22"/>
-                </LinearLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Settings"
+                android:textColor="@color/s_text" android:textSize="34sp" android:fontFamily="sans-serif" android:layout_marginStart="8dp"/>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"
+                android:gravity="center_vertical" android:layout_marginStart="8dp" android:layout_marginTop="6dp">
+                <TextView android:id="@+id/deviceModel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="" android:textColor="@color/s_sub" android:textSize="14sp"/>
             </LinearLayout>
 
-            <!-- Status card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/bg_card"
-                android:padding="15dp"
-                android:layout_marginTop="18dp">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🛡️"
-                    android:textSize="24sp"/>
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="13dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Protected Device"
-                        android:textColor="@color/white"
-                        android:textStyle="bold"
-                        android:textSize="14sp"/>
-                    <TextView
-                        android:id="@+id/deviceModel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="This device"
-                        android:textColor="@color/cyan"
-                        android:textSize="11sp"
-                        android:layout_marginTop="1dp"/>
+            <!-- Parental controls (opens the KosherTech parental screen) -->
+            <LinearLayout android:id="@+id/tileParental" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_hero"
+                android:padding="18dp" android:layout_marginTop="20dp" android:elevation="3dp"
+                android:clickable="true" android:focusable="true">
+                <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/s_tone_indigo">
+                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center"
+                        android:src="@drawable/ic_s_shieldfill" app:tint="#4F5BD5" android:contentDescription="@null"/>
+                </FrameLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:layout_marginStart="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Parental controls"
+                        android:textColor="#FFFFFF" android:textSize="18sp" android:fontFamily="sans-serif-medium"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:text="App lock, bedtime, screen time &amp; requests" android:textColor="#DDE1FF" android:textSize="13sp"
+                        android:layout_marginTop="2dp"/>
                 </LinearLayout>
+                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_s_chev"
+                    app:tint="#FFFFFF" android:contentDescription="@null"/>
             </LinearLayout>
 
-            <!-- CONNECTIVITY -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="CONNECTIVITY"
-                android:textColor="@color/muted"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12"
-                android:layout_marginTop="22dp"
-                android:layout_marginBottom="9dp"
-                android:paddingStart="4dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card">
-
-                <LinearLayout
-                    android:id="@+id/tileWifi"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#1E88E5">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="📶" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Wi-Fi" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Connect to a network" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connections"
+                    android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.03"
+                    android:layout_marginStart="12dp" android:layout_marginTop="22dp" android:layout_marginBottom="8dp"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                    android:background="@drawable/s_group" android:padding="4dp">
+                    <LinearLayout android:id="@+id/tileWifi" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_blue">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_wifi" app:tint="#1A73E8" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wi-Fi"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connect to a network"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileBluetooth"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#22D3EE">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔷" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Bluetooth" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Pair headphones &amp; devices" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileBluetooth" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_indigo">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_bt" app:tint="#4F5BD5" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bluetooth"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Headphones &amp; car"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileMobile"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#34D399">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="📡" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Mobile network" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="SIM, data &amp; cellular" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileMobile" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_green">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_signal" app:tint="#188038" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Mobile network"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="SIM, data &amp; calling"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileApn"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#E0A52B">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🌐" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="APN (carrier internet)" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Access point names" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileApn" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_teal">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_globe" app:tint="#12B5CB" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="APN"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Carrier internet settings"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
                 </LinearLayout>
-            </LinearLayout>
-
-            <!-- DEVICE -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="DEVICE"
-                android:textColor="@color/muted"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.12"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="9dp"
-                android:paddingStart="4dp"/>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card">
-
-                <LinearLayout
-                    android:id="@+id/tileDisplay"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#9333EA">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🖥️" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Display" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Brightness &amp; screen timeout" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device"
+                    android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.03"
+                    android:layout_marginStart="12dp" android:layout_marginTop="22dp" android:layout_marginBottom="8dp"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                    android:background="@drawable/s_group" android:padding="4dp">
+                    <LinearLayout android:id="@+id/tileDisplay" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_yellow">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_sun" app:tint="#F9AB00" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Display"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Brightness, timeout &amp; theme"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileSound"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#E0A52B">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔊" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Sound &amp; Volume" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Ringer, media &amp; alarms" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileSound" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_purple">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_volume" app:tint="#9334E6" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Sound"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ringer, media &amp; alarms"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileSecurity"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#34D399">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔒" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Security" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Set a screen lock / PIN" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileBattery" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_green">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_battery" app:tint="#188038" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Battery"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Usage &amp; battery saver"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
+                        <TextView android:id="@+id/batteryState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="" android:textColor="@color/s_sub" android:textSize="14sp" android:layout_marginEnd="4dp"/>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileFlash"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#E0A52B">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔦" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Flashlight" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Turn the light on or off" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileKeyboard" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_blue">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_keyboard" app:tint="#1A73E8" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Keyboard"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Languages &amp; input"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:id="@+id/flashState" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Off" android:textColor="@color/muted" android:textStyle="bold" android:textSize="13sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileRotate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#22D3EE">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔄" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Auto-rotate" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Rotate the screen with the phone" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileLed" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_orange">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_bulb" app:tint="#E8710A" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="LED light"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Notification light"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:id="@+id/rotateState" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="Off" android:textColor="@color/muted" android:textStyle="bold" android:textSize="13sp"/>
                 </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileLed"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#EC4899">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="💡" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="LED Light" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Back light brightness &amp; modes" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quick controls"
+                    android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.03"
+                    android:layout_marginStart="12dp" android:layout_marginTop="22dp" android:layout_marginBottom="8dp"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                    android:background="@drawable/s_group" android:padding="4dp">
+                    <LinearLayout android:id="@+id/tileFlash" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_yellow">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_torch" app:tint="#F9AB00" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Flashlight"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Turn the light on or off"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
+                        <TextView android:id="@+id/flashState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="" android:textColor="@color/s_sub" android:textSize="14sp" android:layout_marginEnd="4dp"/>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileBattery"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#34D399">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="🔋" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Battery" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Battery saver &amp; usage" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileRotate" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_teal">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_rotate" app:tint="#12B5CB" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Auto-rotate"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Turn the screen sideways"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
+                        <TextView android:id="@+id/rotateState" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="" android:textColor="@color/s_sub" android:textSize="14sp" android:layout_marginEnd="4dp"/>
                     </LinearLayout>
-                    <TextView android:id="@+id/batteryState" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="" android:textColor="@color/muted" android:textStyle="bold" android:textSize="13sp" android:layout_marginEnd="6dp"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
-                </LinearLayout>
-
-                <View android:layout_width="match_parent" android:layout_height="1dp"
-                    android:background="@color/line" android:layout_marginStart="64dp"/>
-
-                <LinearLayout
-                    android:id="@+id/tileKeyboard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="13dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <FrameLayout android:layout_width="38dp" android:layout_height="38dp"
-                        android:background="@drawable/bg_chip" android:backgroundTint="#8B5CF6">
-                        <TextView android:layout_width="match_parent" android:layout_height="match_parent"
-                            android:gravity="center" android:text="⌨️" android:textSize="18sp"/>
-                    </FrameLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                        android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="13dp">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Keyboard languages" android:textColor="@color/white" android:textStyle="bold" android:textSize="15sp"/>
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="Add or remove keyboard languages" android:textColor="@color/muted" android:textSize="11sp" android:layout_marginTop="1dp"/>
+                    <LinearLayout android:id="@+id/tileSecurity" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_red">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_lock" app:tint="#D93025" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Screen lock"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PIN, pattern or password"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="›" android:textColor="@color/muted" android:textSize="22sp"/>
                 </LinearLayout>
-
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="KosherTech · Secure by design"
-                android:textColor="@color/muted"
-                android:textSize="10sp"
-                android:gravity="center"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"/>
         </LinearLayout>
     </ScrollView>
 
+    <!-- KosherTech bubble: account, ID, support -->
+    <FrameLayout android:id="@+id/ktBubble" android:layout_width="58dp" android:layout_height="58dp"
+        android:layout_gravity="bottom|end" android:layout_margin="20dp" android:background="@drawable/s_bubble"
+        android:elevation="8dp" android:clickable="true" android:focusable="true" android:contentDescription="KosherTech">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center"
+            android:src="@drawable/ic_s_shieldfill" app:tint="#FFFFFF" android:contentDescription="@null"/>
+    </FrameLayout>
 </FrameLayout>

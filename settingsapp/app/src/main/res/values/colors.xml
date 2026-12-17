@@ -7,4 +7,20 @@
     <color name="card">#0C1838</color>
     <color name="line">#1C2A52</color>
     <color name="black">#000000</color>
+    <color name="s_bg">#F6F7FB</color>
+    <color name="s_card">#FFFFFF</color>
+    <color name="s_text">#1B1C1F</color>
+    <color name="s_sub">#5F6368</color>
+    <color name="s_line">#ECEEF3</color>
+    <color name="s_chipbg">#E8EAF6</color>
+    <color name="s_tone_blue">#E8F0FE</color>
+    <color name="s_tone_green">#E6F4EA</color>
+    <color name="s_tone_orange">#FEEFE3</color>
+    <color name="s_tone_red">#FCE8E6</color>
+    <color name="s_tone_purple">#F3E8FD</color>
+    <color name="s_tone_teal">#E0F7FA</color>
+    <color name="s_tone_yellow">#FEF7E0</color>
+    <color name="s_tone_gray">#F1F3F4</color>
+    <color name="s_tone_pink">#FDE7F3</color>
+    <color name="s_tone_indigo">#E8EAFF</color>
 </resources>

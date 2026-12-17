@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="s_bg">#111318</color>
+    <color name="s_card">#1D2026</color>
+    <color name="s_text">#E3E3E8</color>
+    <color name="s_sub">#9AA0A6</color>
+    <color name="s_line">#2A2E35</color>
+    <color name="s_chipbg">#2A2F45</color>
+    <color name="s_tone_blue">#1F2F4D</color>
+    <color name="s_tone_green">#1E3A2A</color>
+    <color name="s_tone_orange">#3E2A1D</color>
+    <color name="s_tone_red">#3D2222</color>
+    <color name="s_tone_purple">#33244A</color>
+    <color name="s_tone_teal">#163A3D</color>
+    <color name="s_tone_yellow">#3A3218</color>
+    <color name="s_tone_gray">#2A2D31</color>
+    <color name="s_tone_pink">#3D2232</color>
+    <color name="s_tone_indigo">#262A52</color>
+</resources>

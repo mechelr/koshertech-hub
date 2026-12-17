@@ -31,7 +31,7 @@ import android.widget.Toast
 object QuickSettings {
     private var torchOn = false
 
-    fun show(a: Activity, onWallpaper: () -> Unit) {
+    fun show(a: Activity, onWallpaper: () -> Unit, onAccount: (() -> Unit)? = null) {
         val d = a.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val dlg = Dialog(a); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -119,6 +119,14 @@ object QuickSettings {
         val wlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); wlp.topMargin = dp(12)
         wp.layoutParams = wlp; wp.setOnClickListener { dlg.dismiss(); onWallpaper() }
         root.addView(wp)
+        if (onAccount != null) {
+            val acc = TextView(a); acc.text = "👤  KosherTech account & support"; acc.textSize = 14f; acc.setTypeface(acc.typeface, Typeface.BOLD)
+            acc.setTextColor(0xFF1B1C1F.toInt()); acc.setPadding(dp(16), dp(15), dp(16), dp(15))
+            acc.background = GradientDrawable().apply { setColor(0xFFF1F3F4.toInt()); cornerRadius = dp(18).toFloat() }
+            val alp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); alp.topMargin = dp(10)
+            acc.layoutParams = alp; acc.setOnClickListener { dlg.dismiss(); onAccount() }
+            root.addView(acc)
+        }
 
         val guardOn = GuardService.isEnabled(a)
         val prot = TextView(a)
