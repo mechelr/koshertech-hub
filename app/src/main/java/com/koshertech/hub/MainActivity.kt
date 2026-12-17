@@ -118,6 +118,11 @@ class MainActivity : AppCompatActivity() {
         setupHomeGrid(recycler)
         buildDock()
         findViewById<View>(R.id.quickBtn).setOnClickListener { openQuick() }
+        findViewById<View>(R.id.searchPill).setOnClickListener { openDrawer(true) }
+        findViewById<View>(R.id.drawerHandle).setOnClickListener { openDrawer(false) }
+        findViewById<View>(R.id.glance).setOnClickListener { findViewById<SwipePager>(R.id.pager).goTo(1) }
+        findViewById<View>(R.id.glanceDot).visibility = View.GONE
+        setupDrawer()
         setupPullDown()
 
         findViewById<EditText>(R.id.searchBox).addTextChangedListener(object : TextWatcher {
@@ -288,7 +293,7 @@ class MainActivity : AppCompatActivity() {
             n.get(java.util.Calendar.HOUR_OF_DAY) * 60 + n.get(java.util.Calendar.MINUTE)
     } catch (e: Exception) { false }
 
-    private fun refreshGrid() { adapter.setApps(HomeLayout.arrange(this, rawApps)); if (adapter.editMode) adapter.editMode = true }
+    private fun refreshGrid() { adapter.setApps(HomeLayout.arrange(this, rawApps)); if (adapter.editMode) adapter.editMode = true; refreshDrawer() }
 
     private fun setupHomeGrid(recycler: RecyclerView) {
         adapter.folderMembers = { name -> HomeLayout.members(this, name, rawApps) }
@@ -334,6 +339,7 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (drawerOpen) { closeDrawer(); return }
         if (adapter.editMode) { exitEdit(); return }
         findViewById<SwipePager>(R.id.pager).let { if (it.page != 0) { it.goTo(0); return } }
         // Home screen: Back does nothing.
@@ -346,7 +352,9 @@ class MainActivity : AppCompatActivity() {
                 if (w == 0) showFolder(name) else renameFolder(name)
             }.show(); return
         }
-        AlertDialog.Builder(this).setTitle(app.name).setItems(arrayOf("Add to a folder…")) { _, _ -> chooseFolder(app) }.show()
+        AlertDialog.Builder(this).setTitle(app.name).setItems(arrayOf("Add to a folder…", "Remove from Home")) { _, w ->
+            if (w == 0) chooseFolder(app) else { HomeLayout.removeFromHome(this, app.packageName); refreshGrid() }
+        }.show()
     }
 
     private fun chooseFolder(app: AppItem) {
@@ -401,20 +409,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildDock() {
         val dock = findViewById<LinearLayout>(R.id.dock); dock.removeAllViews()
-        val dialer = firstInstalled("com.google.android.dialer", "com.android.dialer")
         val picks = mutableListOf<AppItem>()
-        picks.add(AppItem("Phone", "", dialer, 0xFF16A34A.toInt()))
-        for (n in listOf("Claude", "Camera", "Gallery")) rawApps.firstOrNull { it.name == n }?.let { picks.add(it) }
+        for (n in listOf("Claude", "Zing", "Camera", "Gallery")) rawApps.firstOrNull { it.name == n }?.let { picks.add(it) }
         for (a in picks) {
             val cell = FrameLayout(this)
             cell.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
             val ic = FrameLayout(this)
-            val lp = FrameLayout.LayoutParams(dp(56), dp(56)); lp.gravity = Gravity.CENTER; ic.layoutParams = lp
+            val lp = FrameLayout.LayoutParams(dp(54), dp(54)); lp.gravity = Gravity.CENTER; ic.layoutParams = lp
             val real = try { packageManager.getApplicationIcon(a.packageName) } catch (e: Exception) { null }
             val iv = ImageView(this)
-            if (real != null && a.internal.isEmpty()) { iv.setImageDrawable(real); ic.addView(iv, FrameLayout.LayoutParams(dp(56), dp(56))) }
+            if (real != null && a.internal.isEmpty()) { iv.setImageDrawable(real); ic.addView(iv, FrameLayout.LayoutParams(dp(54), dp(54))) }
             else {
-                ic.background = GradientDrawable().apply { setColor(AppStyle.color(a)); cornerRadius = dp(18).toFloat() }
+                ic.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(AppStyle.color(a)) }
                 val res = AppStyle.icon(a.packageName).let { if (it == 0 && a.name == "Phone") R.drawable.ic_a_phone else it }
                 if (res != 0) { iv.setImageResource(res); iv.setColorFilter(0xFFFFFFFF.toInt()) }
                 val il = FrameLayout.LayoutParams(dp(28), dp(28)); il.gravity = Gravity.CENTER; ic.addView(iv, il)
@@ -430,16 +436,91 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ===== All apps drawer =====
+    private lateinit var drawerAdapter: AppAdapter
+    private var drawerOpen = false
+    private fun sortedApps() = rawApps.sortedBy { it.name.lowercase() }
+
+    private fun setupDrawer() {
+        val rv = findViewById<RecyclerView>(R.id.drawerList)
+        rv.layoutManager = GridLayoutManager(this, 4)
+        drawerAdapter = AppAdapter(sortedApps()) { a -> closeDrawer(); openOrInstall(a) }
+        drawerAdapter.onLongPress = { a -> drawerMenu(a) }
+        rv.adapter = drawerAdapter
+        findViewById<EditText>(R.id.drawerSearch).addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { drawerAdapter.filter(s?.toString() ?: "") }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        findViewById<View>(R.id.drawerRequest).setOnClickListener { closeDrawer(); showAccessRequest(null, null) }
+        findViewById<View>(R.id.drawerGrab).setOnClickListener { closeDrawer() }
+        // Pull down at the top of the list to close.
+        var y0 = -1f
+        rv.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> y0 = if (!rv.canScrollVertically(-1)) e.rawY else -1f
+                MotionEvent.ACTION_MOVE -> if (y0 >= 0 && e.rawY - y0 > dp(120)) { y0 = -1f; closeDrawer() }
+            }
+            false
+        }
+    }
+
+    private fun refreshDrawer() { if (::drawerAdapter.isInitialized) drawerAdapter.setApps(sortedApps()) }
+
+    private fun drawerMenu(a: AppItem) {
+        val onHome = HomeLayout.isOnHome(this, a.packageName)
+        val items = arrayOf(if (onHome) "Remove from Home" else "Add to Home screen")
+        AlertDialog.Builder(this).setTitle(a.name).setItems(items) { _, _ ->
+            if (onHome) HomeLayout.removeFromHome(this, a.packageName) else HomeLayout.addToHome(this, a.packageName)
+            refreshGrid()
+            Toast.makeText(this, if (onHome) "Removed from Home" else "Added to Home", Toast.LENGTH_SHORT).show()
+        }.show()
+    }
+
+    private fun openDrawer(focusSearch: Boolean) {
+        if (drawerOpen || adapter.editMode) return
+        drawerOpen = true
+        val d = findViewById<View>(R.id.drawer)
+        val search = findViewById<EditText>(R.id.drawerSearch)
+        search.setText("")
+        d.visibility = View.VISIBLE
+        d.translationY = resources.displayMetrics.heightPixels.toFloat()
+        d.animate().translationY(0f).setDuration(260).setInterpolator(android.view.animation.DecelerateInterpolator(2f)).withEndAction {
+            if (focusSearch) {
+                search.requestFocus()
+                (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                    .showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }.start()
+    }
+
+    private fun closeDrawer() {
+        if (!drawerOpen) return
+        drawerOpen = false
+        val d = findViewById<View>(R.id.drawer)
+        val search = findViewById<EditText>(R.id.drawerSearch)
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(search.windowToken, 0)
+        search.clearFocus()
+        d.animate().translationY(resources.displayMetrics.heightPixels.toFloat()).setDuration(220)
+            .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction { d.visibility = View.GONE }.start()
+    }
+
     private fun openQuick() { QuickSettings.show(this) { Wallpapers.showPicker(this) { applyWallpaper() } } }
 
     /** Pull down at the top of the Home page to open Quick settings. */
     private fun setupPullDown() {
         val sv = findViewById<ScrollView>(R.id.pageHome)
         var downY = -1f; var fired = false
+        var startY = 0f
         sv.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downY = if (sv.scrollY == 0) e.rawY else -1f; fired = false }
-                MotionEvent.ACTION_MOVE -> if (downY >= 0 && !fired && !adapter.editMode && e.rawY - downY > dp(110)) { fired = true; openQuick() }
+                MotionEvent.ACTION_DOWN -> { startY = e.rawY; downY = if (sv.scrollY == 0) e.rawY else -1f; fired = false }
+                MotionEvent.ACTION_MOVE -> {
+                    if (!fired && !adapter.editMode) {
+                        if (downY >= 0 && e.rawY - downY > dp(110)) { fired = true; openQuick() }
+                        else if (startY - e.rawY > dp(110) && !sv.canScrollVertically(1)) { fired = true; openDrawer(false) }
+                    }
+                }
             }
             false
         }
@@ -638,7 +719,7 @@ class MainActivity : AppCompatActivity() {
                 have.add(pkg)
             }
             rawApps = merged
-            adapter.setApps(HomeLayout.arrange(this, merged)); buildDock()
+            adapter.setApps(HomeLayout.arrange(this, merged)); buildDock(); refreshDrawer()
             ParentalRules.saveApps(this, merged)   // new pushed apps show up in Parental Controls
         }
         val dp = getSharedPreferences("ktdismiss", Context.MODE_PRIVATE)
@@ -848,6 +929,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.heroWeatherIcon).text = emojiFor(nowCode)
         findViewById<TextView>(R.id.heroTemp).text = "$nowTemp°"
         findViewById<TextView>(R.id.heroDesc).text = descFor(nowCode)
+        findViewById<View>(R.id.glanceDot).visibility = View.VISIBLE
         val hrow = findViewById<LinearLayout>(R.id.weatherHours); hrow.removeAllViews()
         for ((k, h) in hours.withIndex()) {
             val cell = LinearLayout(this); cell.orientation = LinearLayout.VERTICAL; cell.gravity = Gravity.CENTER
@@ -1092,6 +1174,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.zmanimDay).text = if (zmanimOffset == 1) "Tomorrow" else "Today"
         findViewById<TextView>(R.id.candleVal).text = ZmanimInfo.candleLighting()
         val today = ZmanimInfo.zmanimFor(0)
+        updateGlanceChip()
         findViewById<TextView>(R.id.heroShkiah).text = today.firstOrNull { it.label == "Shkiah" }?.time ?: "—"
         val netzDay = if (ZmanimInfo.afterTzeis() || pastNetz(today)) 1 else 0
         findViewById<TextView>(R.id.heroNetz).text = ZmanimInfo.zmanimFor(netzDay).firstOrNull { it.label == "Netz" }?.time ?: "—"
@@ -1139,7 +1222,31 @@ class MainActivity : AppCompatActivity() {
     private val clockRun = object : Runnable { override fun run() { tickClock(); clockHandler.postDelayed(this, 10_000) } }
     private fun startClock() { clockHandler.removeCallbacks(clockRun); clockHandler.post(clockRun) }
     private var lastDay = -1
+    private fun minutesOf(t: String): Int = try {
+        val c = java.util.Calendar.getInstance(); c.time = java.text.SimpleDateFormat("h:mm a", Locale.US).parse(t)!!
+        c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+    } catch (e: Exception) { -1 }
+
+    /** At-a-glance chip shows the next zman: Shkiah → Tzeis → tomorrow's Netz. */
+    private fun updateGlanceChip() {
+        val chip = findViewById<TextView>(R.id.glanceChip)
+        val today = ZmanimInfo.zmanimFor(0)
+        val c = java.util.Calendar.getInstance(); val now = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+        val netz = today.firstOrNull { it.label == "Netz" }?.time ?: ""
+        val shk = today.firstOrNull { it.label == "Shkiah" }?.time ?: ""
+        val tz = today.firstOrNull { it.label == "Tzeis" }?.time ?: ""
+        chip.text = when {
+            shk.isEmpty() -> ""
+            now < minutesOf(netz) -> "🌅  Netz $netz"
+            now < minutesOf(shk) -> "🌇  Shkiah $shk"
+            now < minutesOf(tz) -> "✨  Tzeis $tz"
+            else -> "🌅  Netz " + (ZmanimInfo.zmanimFor(1).firstOrNull { it.label == "Netz" }?.time ?: "") + " · tomorrow"
+        }
+        chip.visibility = if (chip.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+    }
+
     private fun tickClock() {
+        if (::adapter.isInitialized) updateGlanceChip()
         val c = java.util.Calendar.getInstance()
         var h = c.get(java.util.Calendar.HOUR); if (h == 0) h = 12
         findViewById<TextView>(R.id.clockTime).text = String.format(Locale.US, "%d:%02d", h, c.get(java.util.Calendar.MINUTE))

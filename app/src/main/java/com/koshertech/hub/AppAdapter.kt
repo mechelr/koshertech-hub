@@ -59,6 +59,15 @@ class AppAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_app_grid, parent, false)
+        // Gentle press animation.
+        val sla = android.animation.StateListAnimator()
+        fun anim(sc: Float) = android.animation.AnimatorSet().apply {
+            playTogether(android.animation.ObjectAnimator.ofFloat(view, "scaleX", sc), android.animation.ObjectAnimator.ofFloat(view, "scaleY", sc))
+            duration = 110
+        }
+        sla.addState(intArrayOf(android.R.attr.state_pressed), anim(0.9f))
+        sla.addState(intArrayOf(), anim(1f))
+        view.stateListAnimator = sla
         return VH(view)
     }
 
@@ -88,7 +97,7 @@ class AppAdapter(
             d0.setColor(0xFFFFFFFF.toInt())
             holder.appIcon.visibility = View.GONE; holder.iconLetter.visibility = View.GONE
             holder.folderGrid.visibility = View.VISIBLE; holder.folderGrid.removeAllViews()
-            val px = (21 * ctx.resources.displayMetrics.density).toInt()
+            val px = (17 * ctx.resources.displayMetrics.density).toInt()
             for (m in (folderMembers?.invoke(HomeLayout.folderName(app)) ?: emptyList()).take(4)) holder.folderGrid.addView(miniIcon(ctx, m, px))
             holder.category.visibility = View.GONE
             holder.itemView.alpha = 1f

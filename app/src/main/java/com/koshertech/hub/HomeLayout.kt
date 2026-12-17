@@ -11,9 +11,10 @@ import org.json.JSONObject
 object HomeLayout {
     const val FOLDER = "folder"
     private const val PFX = "folder:"
-    private val DEFAULT_TOOLS = setOf("Clock", "Calculator", "Files", "Audio Editor")
+    /** Apps on the home screen the first time (everything else is in All apps; the dock has Claude, Zing, Camera, Gallery). */
+    private val DEFAULT_HOME = listOf("Zemer", "24Six", "Shulert", "Blick Live")
 
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("kthome", Context.MODE_PRIVATE)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("kthome2", Context.MODE_PRIVATE)
     fun isFolder(a: AppItem) = a.internal == FOLDER
     fun folderName(a: AppItem) = a.packageName.removePrefix(PFX)
     fun folderItem(name: String) = AppItem(name, "Folder", PFX + name, 0, "", FOLDER)
@@ -41,15 +42,9 @@ object HomeLayout {
         val byKey = LinkedHashMap<String, AppItem>(); for (a in apps) byKey[a.packageName] = a
         var order = loadOrder(ctx); var folders = loadFolders(ctx)
         if (!prefs(ctx).contains("order")) {
-            // First run: put the small tools in a "Tools" folder.
-            val tools = apps.filter { it.name in DEFAULT_TOOLS }.map { it.packageName }
-            folders = LinkedHashMap(); order = mutableListOf()
-            if (tools.size >= 2) folders["Tools"] = tools.toMutableList()
-            var placed = false
-            for (a in apps) {
-                if (a.packageName in tools && tools.size >= 2) { if (!placed) { order.add(PFX + "Tools"); placed = true } }
-                else order.add(a.packageName)
-            }
+            // First run: a few favorites on the home screen.
+            folders = LinkedHashMap()
+            order = DEFAULT_HOME.mapNotNull { n -> apps.firstOrNull { it.name == n }?.packageName }.toMutableList()
             save(ctx, order, folders)
         }
         val inFolders = folders.values.flatten().toHashSet()
@@ -62,14 +57,26 @@ object HomeLayout {
                 out.add(folderItem(name))
             } else if (k !in inFolders) byKey[k]?.let { if (used.add(k)) out.add(it) }
         }
-        for ((k, a) in byKey) if (k !in used && k !in inFolders) out.add(a)   // new apps go at the end
-        return out
+        return out   // apps not placed here are in All apps
     }
 
     fun members(ctx: Context, name: String, apps: List<AppItem>): List<AppItem> {
         val keys = loadFolders(ctx)[name] ?: return emptyList()
         val byKey = apps.associateBy { it.packageName }
         return keys.mapNotNull { byKey[it] }
+    }
+
+    fun isOnHome(ctx: Context, key: String) = loadOrder(ctx).contains(key) || loadFolders(ctx).values.any { key in it }
+    fun addToHome(ctx: Context, key: String) {
+        if (isOnHome(ctx, key)) return
+        val order = loadOrder(ctx); order.add(key); save(ctx, order, loadFolders(ctx))
+    }
+    fun removeFromHome(ctx: Context, key: String) {
+        val order = loadOrder(ctx); val folders = loadFolders(ctx)
+        order.remove(key); for (v in folders.values) v.remove(key)
+        folders.entries.removeAll { it.value.isEmpty() }
+        order.removeAll { it.startsWith(PFX) && !folders.containsKey(it.removePrefix(PFX)) }
+        save(ctx, order, folders)
     }
 
     fun folderNames(ctx: Context): List<String> = loadFolders(ctx).keys.toList()

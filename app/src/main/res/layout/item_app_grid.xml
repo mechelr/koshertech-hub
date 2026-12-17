@@ -11,9 +11,9 @@
 
     <FrameLayout
         android:id="@+id/icon"
-        android:layout_width="60dp"
-        android:layout_height="60dp"
-        android:elevation="3dp"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:elevation="2dp"
         android:background="@drawable/bg_icon">
         <ImageView
             android:id="@+id/appIcon"
@@ -45,8 +45,8 @@
         android:gravity="center"
         android:maxLines="1"
         android:ellipsize="end"
-        android:textColor="#1E293B"
-        android:fontFamily="@font/inter_extrabold"
+        android:textColor="#1B1C1F"
+        android:fontFamily="@font/inter_medium"
         android:textSize="12sp"
         android:layout_marginTop="6dp"/>
 

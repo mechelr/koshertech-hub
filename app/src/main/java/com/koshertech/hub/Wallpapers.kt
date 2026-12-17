@@ -20,9 +20,12 @@ import android.widget.TextView
 object Wallpapers {
     // Each: base color, then soft color blobs (color, centerX, centerY, radius as fraction of width).
     private data class Blob(val c: Int, val x: Float, val y: Float, val r: Float)
-    private data class Wp(val name: String, val base: Int, val blobs: List<Blob>, val stripes: Boolean = false)
+    private data class Wp(val name: String, val base: Int, val blobs: List<Blob>, val stripes: Boolean = false, val linear: IntArray? = null)
 
     private val LIST = listOf(
+        Wp("Pixel", 0xFFE9E4F5.toInt(), listOf(Blob(0xFFD6E4FA.toInt(), .15f, .05f, 1.2f)), linear = intArrayOf(0xFFDDE6F7.toInt(), 0xFFE9E4F5.toInt(), 0xFFF3EEE6.toInt())),
+        Wp("Dusk", 0xFFE8E3F3.toInt(), emptyList(), linear = intArrayOf(0xFFCFD8F2.toInt(), 0xFFE6DDF2.toInt(), 0xFFF6E6E6.toInt())),
+        Wp("Sage", 0xFFE6EFE9.toInt(), emptyList(), linear = intArrayOf(0xFFD8E8DF.toInt(), 0xFFE9F0EA.toInt(), 0xFFF4F1E8.toInt())),
         Wp("Morning", 0xFFF7F8FC.toInt(), listOf(Blob(0xFFDCE7FF.toInt(), .1f, 0f, 1.3f), Blob(0xFFF3E8FF.toInt(), 1f, .3f, 1.0f), Blob(0xFFE0F7F1.toInt(), .5f, 1f, 1.1f))),
         Wp("Sunrise", 0xFFFFF7ED.toInt(), listOf(Blob(0xFFFDE68A.toInt(), .3f, .2f, 1.0f), Blob(0xFFFBCFE8.toInt(), .8f, .9f, 1.0f))),
         Wp("Mint", 0xFFF0FBF7.toInt(), listOf(Blob(0xFFD1FAE5.toInt(), .2f, .1f, 1.2f), Blob(0xFFDBEAFE.toInt(), .9f, .9f, 1.2f))),
@@ -42,6 +45,7 @@ object Wallpapers {
     fun drawable(i: Int, widthPx: Int): Drawable {
         val w = LIST[i.coerceIn(0, LIST.size - 1)]
         val layers = mutableListOf<Drawable>(ColorDrawable(w.base))
+        if (w.linear != null) layers.add(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, w.linear))
         if (w.stripes) {
             val g = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFEEF2FF.toInt(), 0xFFF8FAFF.toInt(), 0xFFEEF2FF.toInt(), 0xFFF8FAFF.toInt(), 0xFFEEF2FF.toInt()))
             layers.add(g)
