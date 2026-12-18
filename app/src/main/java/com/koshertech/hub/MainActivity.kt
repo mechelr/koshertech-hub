@@ -110,9 +110,10 @@ class MainActivity : AppCompatActivity() {
 
         applyWallpaper()
         val recycler = findViewById<RecyclerView>(R.id.appList)
-        recycler.layoutManager = GridLayoutManager(this, 4)
+        recycler.layoutManager = GridLayoutManager(this, 2)
         rawApps = allApps
         adapter = AppAdapter(HomeLayout.arrange(this, rawApps)) { app -> openOrInstall(app) }
+        adapter.big = true
         recycler.adapter = adapter
         ParentalRules.saveApps(this, allApps)
         setupHomeGrid(recycler)
@@ -121,7 +122,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.searchPill).setOnClickListener { openDrawer(true) }
         findViewById<View>(R.id.drawerHandle).setOnClickListener { openDrawer(false) }
         findViewById<View>(R.id.seeAll).setOnClickListener { openDrawer(false) }
-        window.navigationBarColor = 0xFFFFFFFF.toInt()
         applyWallpaper()
         findViewById<View>(R.id.glanceDot).visibility = View.GONE
         setupDrawer()
@@ -294,10 +294,13 @@ class MainActivity : AppCompatActivity() {
         val sel = Wallpapers.selected(this)
         root.background = Wallpapers.drawable(sel, resources.displayMetrics.widthPixels)
         root.invalidate()
-        window.statusBarColor = Wallpapers.topColor(sel)
+        // The wallpaper runs behind the status bar and the bottom bar, like a phone's home screen.
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = if (Wallpapers.isDark(sel)) 0 else
-            (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0))
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            (if (Wallpapers.isDark(sel)) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)
     }
 
     private fun pastNetz(today: List<Zman>): Boolean = try {

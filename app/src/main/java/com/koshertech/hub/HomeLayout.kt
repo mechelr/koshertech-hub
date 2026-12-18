@@ -12,9 +12,9 @@ object HomeLayout {
     const val FOLDER = "folder"
     private const val PFX = "folder:"
     /** Apps on the home screen the first time (everything else is in All apps; the dock has Claude, Zing, Camera, Gallery). */
-    private val DEFAULT_HOME = listOf("Zemer", "24Six", "Shulert", "Blick Live")
+    private val DEFAULT_HOME = listOf("Claude", "Zing", "Zemer", "24Six", "Shulert", "Blick Live")
 
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("kthome2", Context.MODE_PRIVATE)
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("kthome3", Context.MODE_PRIVATE)
     fun isFolder(a: AppItem) = a.internal == FOLDER
     fun folderName(a: AppItem) = a.packageName.removePrefix(PFX)
     fun folderItem(name: String) = AppItem(name, "Folder", PFX + name, 0, "", FOLDER)

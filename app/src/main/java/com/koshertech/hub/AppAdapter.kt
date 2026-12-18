@@ -15,6 +15,9 @@ class AppAdapter(
     private var all = initial.toMutableList()
     private var shown = all.toMutableList()
 
+    /** Big white two-across tiles (home screen) instead of small icons. */
+    var big = false
+
     /** Edit mode: tiles wiggle, can be dragged, and a tap opens the tile menu. */
     var editMode = false
         set(v) { field = v; notifyDataSetChanged() }
@@ -58,7 +61,7 @@ class AppAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_app_grid, parent, false)
+        val view = LayoutInflater.from(parent.context).inflate(if (big) R.layout.item_app_big else R.layout.item_app_grid, parent, false)
         // Gentle press animation.
         val sla = android.animation.StateListAnimator()
         fun anim(sc: Float) = android.animation.AnimatorSet().apply {
@@ -97,7 +100,7 @@ class AppAdapter(
             d0.setColor(0xFFF1F3F4.toInt())
             holder.appIcon.visibility = View.GONE; holder.iconLetter.visibility = View.GONE
             holder.folderGrid.visibility = View.VISIBLE; holder.folderGrid.removeAllViews()
-            val px = (17 * ctx.resources.displayMetrics.density).toInt()
+            val px = ((if (big) 26 else 17) * ctx.resources.displayMetrics.density).toInt()
             for (m in (folderMembers?.invoke(HomeLayout.folderName(app)) ?: emptyList()).take(4)) holder.folderGrid.addView(miniIcon(ctx, m, px))
             holder.category.visibility = View.GONE
             holder.itemView.alpha = 1f
@@ -121,7 +124,7 @@ class AppAdapter(
         } else {
             // Not installed yet (or built into the Hub): Google-style tonal circle with a colored icon.
             d.setColor(AppStyle.tone(AppStyle.color(app)))
-            val px = (28 * ctx.resources.displayMetrics.density).toInt()
+            val px = ((if (big) 38 else 28) * ctx.resources.displayMetrics.density).toInt()
             lp.width = px; lp.height = px; holder.appIcon.layoutParams = lp
             val ic = AppStyle.icon(app)
             if (ic != 0) {

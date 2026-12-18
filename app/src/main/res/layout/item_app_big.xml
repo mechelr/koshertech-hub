@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="9dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/bg_big_tile"
+        android:elevation="3dp">
+
+        <FrameLayout
+            android:id="@+id/icon"
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:background="@drawable/bg_icon">
+            <ImageView
+                android:id="@+id/appIcon"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"/>
+            <TextView
+                android:id="@+id/iconLetter"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:fontFamily="@font/inter_black"
+                android:textSize="32sp"/>
+            <GridLayout
+                android:id="@+id/folderGrid"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:columnCount="2"
+                android:visibility="gone"/>
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#1B1C1F"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="19sp"
+            android:layout_marginTop="10dp"
+            android:paddingStart="8dp" android:paddingEnd="8dp"/>
+
+        <TextView
+            android:id="@+id/category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#7C3AED"
+            android:fontFamily="@font/inter_extrabold"
+            android:textSize="11sp"
+            android:visibility="gone"/>
+    </LinearLayout>
+</FrameLayout>

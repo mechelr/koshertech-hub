@@ -23,6 +23,7 @@ object Wallpapers {
     private data class Wp(val name: String, val base: Int, val blobs: List<Blob>, val stripes: Boolean = false, val linear: IntArray? = null)
 
     private val LIST = listOf(
+        Wp("Waves", 0xFF1A5FD0.toInt(), emptyList()),
         Wp("Clean", 0xFFF6F7FB.toInt(), emptyList()),
         Wp("Ocean", 0xFFBFD4FB.toInt(), listOf(Blob(0xFF8AB4F8.toInt(), .85f, .1f, 1.1f), Blob(0xFFE8F0FE.toInt(), .1f, .95f, 1.2f)),
             linear = intArrayOf(0xFFA8C7FA.toInt(), 0xFFD3E3FD.toInt(), 0xFFF0F4FF.toInt())),
@@ -43,7 +44,7 @@ object Wallpapers {
     )
     /** The color at the top of wallpaper [i] (for the status bar). */
     fun topColor(i: Int): Int { val w = LIST[i.coerceIn(0, LIST.size - 1)]; return w.linear?.first() ?: w.base }
-    fun isDark(i: Int): Boolean = LIST[i.coerceIn(0, LIST.size - 1)].name == "Night sky"
+    fun isDark(i: Int): Boolean = LIST[i.coerceIn(0, LIST.size - 1)].name.let { it == "Night sky" || it == "Waves" }
     val count get() = LIST.size
 
     fun selected(ctx: Context) = ctx.getSharedPreferences("ktlook", Context.MODE_PRIVATE).getInt("wallpaper", 0).coerceIn(0, LIST.size - 1)
@@ -52,6 +53,7 @@ object Wallpapers {
     /** A drawable for wallpaper [i]; [widthPx] sizes the soft blobs. */
     fun drawable(i: Int, widthPx: Int): Drawable {
         val w = LIST[i.coerceIn(0, LIST.size - 1)]
+        if (w.name == "Waves") return WavesDrawable()
         val layers = mutableListOf<Drawable>(ColorDrawable(w.base))
         if (w.linear != null) layers.add(GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, w.linear))
         if (w.stripes) {

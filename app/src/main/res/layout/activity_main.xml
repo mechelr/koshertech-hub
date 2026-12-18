@@ -18,7 +18,7 @@
             android:layout_height="match_parent"
             android:orientation="horizontal">
 
-            <!-- ===================== PAGE 1 · HOME (Pixel style) ===================== -->
+            <!-- ===================== PAGE 1 · HOME ===================== -->
             <ScrollView
                 android:id="@+id/pageHome"
                 android:layout_width="400dp"
@@ -30,7 +30,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:paddingTop="20dp" android:paddingBottom="14dp">
+                    android:paddingTop="44dp" android:paddingBottom="10dp">
 
                     <!-- announcements from KosherTech (hidden when none) -->
                     <LinearLayout android:id="@+id/announcementList" android:layout_width="match_parent"
@@ -60,101 +60,55 @@
                             android:paddingTop="8dp" android:paddingBottom="8dp" android:visibility="gone"/>
                     </LinearLayout>
 
-                    <!-- At a glance -->
+                    <!-- big clock + date -->
                     <LinearLayout android:id="@+id/glance" android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:orientation="vertical" android:background="@drawable/bg_glance_card" android:elevation="3dp"
-                        android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp"
-                        android:padding="20dp">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="12dp">
-                            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_x_shield"
-                                app:tint="#FFFFFF" android:contentDescription="@null"/>
-                            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                                android:layout_marginStart="7dp" android:text="KosherTech" android:textColor="#E8EAFF" android:textSize="13sp"
-                                android:fontFamily="@font/inter_bold" android:letterSpacing="0.02"/>
-                            <TextView android:id="@+id/glanceStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="Protected" android:textColor="#FFFFFF" android:textSize="12sp" android:fontFamily="@font/inter_bold"
-                                android:background="@drawable/bg_glass_chip" android:paddingStart="10dp" android:paddingEnd="10dp"
-                                android:paddingTop="4dp" android:paddingBottom="4dp"/>
-                        </LinearLayout>
+                        android:orientation="vertical" android:gravity="center_horizontal" android:layout_marginTop="18dp">
+                        <TextView android:id="@+id/clockTime" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="9:41" android:textColor="#FFFFFF" android:textSize="84sp" android:fontFamily="@font/inter_medium"
+                            android:letterSpacing="-0.03" android:includeFontPadding="false" android:shadowColor="#33000000"
+                            android:shadowDy="2" android:shadowRadius="8"/>
                         <TextView android:id="@+id/englishDate" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="" android:textColor="#FFFFFF" android:textSize="26sp" android:fontFamily="@font/inter_bold"
-                            android:letterSpacing="-0.01" android:maxLines="1"/>
-                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="5dp">
-                            <TextView android:id="@+id/heroWeatherIcon" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="" android:textSize="15sp"/>
-                            <TextView android:id="@+id/heroTemp" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp" android:text="" android:textColor="#E8EAFF" android:textSize="15sp" android:fontFamily="@font/inter_medium"/>
-                            <View android:id="@+id/glanceDot" android:layout_width="4dp" android:layout_height="4dp" android:layout_marginStart="9dp"
-                                android:layout_marginEnd="9dp" android:background="@drawable/bg_round_white"/>
-                            <TextView android:id="@+id/hebrewDate" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:text="" android:textColor="#E8EAFF" android:textSize="15sp" android:fontFamily="@font/inter_medium" android:maxLines="1"/>
+                            android:text="" android:textColor="#FFFFFF" android:textSize="22sp" android:fontFamily="@font/inter_medium"
+                            android:layout_marginTop="4dp" android:maxLines="1" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="6"/>
+                        <TextView android:id="@+id/hebrewDate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="" android:textColor="#E6FFFFFF" android:textSize="14sp" android:fontFamily="@font/inter_medium"
+                            android:layout_marginTop="3dp" android:maxLines="1" android:shadowColor="#33000000" android:shadowDy="1" android:shadowRadius="6"/>
+
+                        <!-- kept for the clock / weather / zmanim code; not shown in this design -->
+                        <LinearLayout android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone">
+                            <TextView android:id="@+id/clockAmPm" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroWeatherIcon" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroTemp" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <View android:id="@+id/glanceDot" android:layout_width="0dp" android:layout_height="0dp"/>
+                            <TextView android:id="@+id/glanceChip" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/glanceStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroDesc" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroShkiah" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroNetz" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/heroNetzLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <View android:id="@+id/protectedPill" android:layout_width="0dp" android:layout_height="0dp"/>
+                            <View android:id="@+id/editHint" android:layout_width="0dp" android:layout_height="0dp"/>
+                            <TextView android:id="@+id/seeAll" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <LinearLayout android:id="@+id/dock" android:layout_width="0dp" android:layout_height="0dp"/>
+                            <LinearLayout android:id="@+id/searchPill" android:layout_width="0dp" android:layout_height="0dp"/>
+                            <FrameLayout android:id="@+id/quickBtn" android:layout_width="0dp" android:layout_height="0dp"/>
                         </LinearLayout>
-                        <TextView android:id="@+id/glanceChip" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp" android:text="" android:textColor="#FFFFFF" android:textSize="14sp"
-                            android:fontFamily="@font/inter_bold" android:background="@drawable/bg_glass_chip"
-                            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="8dp" android:paddingBottom="8dp"/>
-                        <!-- kept for the clock / weather code; not shown in this design -->
-                        <TextView android:id="@+id/clockTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <TextView android:id="@+id/clockAmPm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <TextView android:id="@+id/heroDesc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <TextView android:id="@+id/heroShkiah" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <TextView android:id="@+id/heroNetz" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <TextView android:id="@+id/heroNetzLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone"/>
-                        <View android:id="@+id/protectedPill" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
-                        <View android:id="@+id/editHint" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
                     </LinearLayout>
 
-                    <!-- home favorites -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
-                        android:gravity="center_vertical" android:layout_marginStart="28dp" android:layout_marginEnd="20dp"
-                        android:layout_marginTop="22dp" android:layout_marginBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:text="Your apps" android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="@font/inter_bold"
-                            android:letterSpacing="0.03"/>
-                        <TextView android:id="@+id/seeAll" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="All apps ›" android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="@font/inter_bold"
-                            android:padding="4dp" android:clickable="true" android:focusable="true"/>
-                    </LinearLayout>
+                    <!-- approved apps: big white tiles, two across -->
                     <androidx.recyclerview.widget.RecyclerView android:id="@+id/appList" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
-                        android:background="@drawable/bg_white_group" android:paddingStart="4dp" android:paddingEnd="4dp"
-                        android:paddingTop="10dp" android:paddingBottom="6dp"
+                        android:layout_height="wrap_content" android:layout_marginTop="34dp"
+                        android:paddingStart="22dp" android:paddingEnd="22dp"
                         android:nestedScrollingEnabled="false" android:overScrollMode="never" android:clipToPadding="false"/>
 
-                    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="18dp"/>
+                    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="16dp"/>
 
-                    <!-- swipe-up handle -->
-                    <View android:id="@+id/drawerHandle" android:layout_width="32dp" android:layout_height="4dp" android:layout_gravity="center_horizontal"
-                        android:layout_marginTop="10dp" android:layout_marginBottom="10dp" android:background="@drawable/bg_handle"/>
-
-                    <!-- dock (no labels) -->
-                    <LinearLayout android:id="@+id/dock" android:layout_width="match_parent" android:layout_height="78dp"
-                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_white_group"
-                        android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
-                        android:paddingStart="6dp" android:paddingEnd="6dp"/>
-
-                    <!-- search pill -->
-                    <LinearLayout android:id="@+id/searchPill" android:layout_width="match_parent" android:layout_height="54dp"
-                        android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="10dp"
-                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_search_pill"
-                        android:elevation="2dp" android:paddingStart="12dp" android:paddingEnd="7dp"
-                        android:clickable="true" android:focusable="true">
-                        <FrameLayout android:id="@+id/brandDot" android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/bg_brand_dot">
-                            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center"
-                                android:src="@drawable/ic_x_shield" app:tint="#FFFFFF" android:contentDescription="@null"/>
-                        </FrameLayout>
-                        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp" android:text="Search apps" android:textColor="#5B5E66" android:textSize="16sp"
-                            android:fontFamily="@font/inter_medium"/>
-                        <FrameLayout android:id="@+id/quickBtn" android:layout_width="40dp" android:layout_height="40dp"
-                            android:background="@drawable/bg_quick_round" android:clickable="true" android:focusable="true"
-                            android:contentDescription="Quick settings">
-                            <ImageView android:id="@+id/quickIcon" android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center"
-                                android:src="@drawable/ic_q_tune" app:tint="#3442C4" android:contentDescription="@null"/>
-                        </FrameLayout>
-                    </LinearLayout>
+                    <!-- swipe-up handle (tap: all apps) -->
+                    <FrameLayout android:id="@+id/drawerHandle" android:layout_width="120dp" android:layout_height="34dp"
+                        android:layout_gravity="center_horizontal" android:clickable="true" android:focusable="true">
+                        <View android:layout_width="96dp" android:layout_height="7dp" android:layout_gravity="center"
+                            android:background="@drawable/bg_handle_white"/>
+                    </FrameLayout>
                 </LinearLayout>
             </ScrollView>
 
@@ -171,7 +125,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:paddingStart="16dp" android:paddingEnd="16dp"
-                    android:paddingTop="26dp" android:paddingBottom="28dp">
+                    android:paddingTop="48dp" android:paddingBottom="28dp">
 
                     <LinearLayout android:id="@+id/parentalBack" android:layout_width="wrap_content" android:layout_height="wrap_content"
                         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginBottom="14dp"
@@ -652,7 +606,7 @@
         android:orientation="vertical" android:background="@drawable/bg_drawer" android:visibility="gone"
         android:clickable="true" android:focusable="true" android:elevation="12dp">
         <View android:id="@+id/drawerGrab" android:layout_width="32dp" android:layout_height="4dp" android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp" android:background="@drawable/bg_handle"/>
+            android:layout_marginTop="40dp" android:background="@drawable/bg_handle"/>
         <EditText android:id="@+id/drawerSearch" android:layout_width="match_parent" android:layout_height="52dp"
             android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="14dp"
             android:background="@drawable/bg_drawer_search" android:hint="Search your apps" android:textColorHint="#5B5E66"
@@ -667,7 +621,7 @@
             android:layout_height="0dp" android:layout_weight="1" android:paddingStart="10dp" android:paddingEnd="10dp"
             android:paddingTop="6dp" android:clipToPadding="false" android:overScrollMode="never"/>
         <LinearLayout android:id="@+id/drawerRequest" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginBottom="16dp" android:layout_marginTop="6dp"
+            android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginBottom="40dp" android:layout_marginTop="6dp"
             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/bg_request_soft"
             android:padding="16dp" android:clickable="true" android:focusable="true">
             <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_x_plus"
@@ -680,7 +634,7 @@
     <!-- edit mode bar -->
     <LinearLayout android:id="@+id/editBar" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_gravity="top" android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="@drawable/bg_editbar" android:elevation="8dp" android:padding="14dp" android:visibility="gone">
+        android:background="@drawable/bg_editbar" android:elevation="8dp" android:padding="14dp" android:paddingTop="40dp" android:visibility="gone">
         <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Edit home"
                 android:textColor="#0F172A" android:textSize="19sp" android:fontFamily="@font/inter_black"/>
