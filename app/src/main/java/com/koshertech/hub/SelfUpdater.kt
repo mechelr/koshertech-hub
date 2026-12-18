@@ -36,13 +36,15 @@ object SelfUpdater {
         Build.VERSION.SDK_INT < 26 || DeviceOwner.isOwner(ctx) || ctx.packageManager.canRequestPackageInstalls()
 
     private fun get(url: String): String {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = URL(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+        c.useCaches = false
         c.connectTimeout = 15000; c.readTimeout = 15000; c.instanceFollowRedirects = true
         return c.inputStream.bufferedReader().use { it.readText() }.also { c.disconnect() }
     }
 
     private fun download(ctx: Context, url: String, name: String): File {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = URL(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+        c.useCaches = false
         c.connectTimeout = 15000; c.readTimeout = 60000; c.instanceFollowRedirects = true
         val f = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, name)
         c.inputStream.use { i -> FileOutputStream(f).use { o -> i.copyTo(o) } }

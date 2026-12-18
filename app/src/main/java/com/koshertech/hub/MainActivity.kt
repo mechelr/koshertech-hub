@@ -623,7 +623,7 @@ class MainActivity : AppCompatActivity() {
             .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction { d.visibility = View.GONE }.start()
     }
 
-    private fun openQuick() { QuickSettings.show(this, { Wallpapers.showPicker(this) { applyWallpaper(); Toast.makeText(this, "Wallpaper changed", Toast.LENGTH_SHORT).show() } }, { showKtPanel(false) }) }
+    private fun openQuick() { ControlCenter.show(this) { Wallpapers.showPicker(this) { applyWallpaper(); Toast.makeText(this, "Wallpaper changed", Toast.LENGTH_SHORT).show() } } }
 
     /** Pull down at the top of the Home page to open Quick settings. */
     private fun setupPullDown() {
@@ -1130,7 +1130,8 @@ class MainActivity : AppCompatActivity() {
     private fun checkForUpdate() {
         Thread {
             try {
-                val conn = URL(VERSION_URL).openConnection() as HttpURLConnection
+                val conn = URL(VERSION_URL + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+                conn.useCaches = false
                 conn.connectTimeout = 10000
                 conn.readTimeout = 10000
                 conn.instanceFollowRedirects = true
