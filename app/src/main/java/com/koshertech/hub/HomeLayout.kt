@@ -57,7 +57,9 @@ object HomeLayout {
                 out.add(folderItem(name))
             } else if (k !in inFolders) byKey[k]?.let { if (used.add(k)) out.add(it) }
         }
-        return out   // apps not placed here are in All apps
+        // Every other approved app follows, A–Z — scroll down to see them all.
+        for (a in byKey.values.sortedBy { it.name.lowercase() }) if (a.packageName !in used && a.packageName !in inFolders) out.add(a)
+        return out
     }
 
     fun members(ctx: Context, name: String, apps: List<AppItem>): List<AppItem> {

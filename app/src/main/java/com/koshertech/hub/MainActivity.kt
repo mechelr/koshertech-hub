@@ -370,9 +370,7 @@ class MainActivity : AppCompatActivity() {
                 if (w == 0) showFolder(name) else renameFolder(name)
             }.show(); return
         }
-        AlertDialog.Builder(this).setTitle(app.name).setItems(arrayOf("Add to a folder…", "Remove from Home")) { _, w ->
-            if (w == 0) chooseFolder(app) else { HomeLayout.removeFromHome(this, app.packageName); refreshGrid() }
-        }.show()
+        AlertDialog.Builder(this).setTitle(app.name).setItems(arrayOf("Add to a folder…")) { _, _ -> chooseFolder(app) }.show()
     }
 
     private fun chooseFolder(app: AppItem) {
@@ -638,7 +636,6 @@ class MainActivity : AppCompatActivity() {
                 MotionEvent.ACTION_MOVE -> {
                     if (!fired && !adapter.editMode) {
                         if (downY >= 0 && e.rawY - downY > dp(110)) { fired = true; openQuick() }
-                        else if (startY - e.rawY > dp(110) && !sv.canScrollVertically(1)) { fired = true; openDrawer(false) }
                     }
                 }
             }

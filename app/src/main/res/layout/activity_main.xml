@@ -103,9 +103,9 @@
 
                     <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="16dp"/>
 
-                    <!-- swipe-up handle (tap: all apps) -->
-                    <FrameLayout android:id="@+id/drawerHandle" android:layout_width="120dp" android:layout_height="34dp"
-                        android:layout_gravity="center_horizontal" android:clickable="true" android:focusable="true">
+                    <!-- (handle removed: every app is on the home screen) -->
+                    <FrameLayout android:id="@+id/drawerHandle" android:layout_width="0dp" android:layout_height="24dp"
+                        android:layout_gravity="center_horizontal" android:visibility="invisible">
                         <View android:layout_width="96dp" android:layout_height="7dp" android:layout_gravity="center"
                             android:background="@drawable/bg_handle_white"/>
                     </FrameLayout>
