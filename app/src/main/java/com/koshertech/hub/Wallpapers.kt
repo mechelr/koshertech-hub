@@ -85,6 +85,7 @@ object Wallpapers {
         val grid = GridLayout(ctx); grid.columnCount = 3
         val cells = mutableListOf<FrameLayout>()
         val cellW = ((ctx.resources.displayMetrics.widthPixels - dp(96)) / 3)
+        val cellH = (cellW * 1.3f).toInt()
         fun paint() {
             for ((i, c) in cells.withIndex()) {
                 c.foreground = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(0); if (i == sel) setStroke(dp(3), 0xFF4F46E5.toInt()) }
@@ -99,13 +100,16 @@ object Wallpapers {
                 override fun getOutline(v: android.view.View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(16).toFloat()) }
             }
             f.addView(inner, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            val lp = GridLayout.LayoutParams(); lp.width = cellW; lp.height = (cellW * 1.45f).toInt(); lp.setMargins(dp(4), dp(4), dp(4), dp(4))
+            val lp = GridLayout.LayoutParams(); lp.width = cellW; lp.height = cellH; lp.setMargins(dp(4), dp(4), dp(4), dp(4))
             f.layoutParams = lp
             f.setOnClickListener { sel = i; paint() }
             cells.add(f); grid.addView(f)
         }
         paint()
-        root.addView(grid)
+        // The wallpapers scroll; the "Set wallpaper" button always stays on screen.
+        val sv = android.widget.ScrollView(ctx); sv.isVerticalScrollBarEnabled = false
+        sv.addView(grid)
+        root.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val btn = TextView(ctx); btn.text = "Set wallpaper"; btn.gravity = Gravity.CENTER; btn.textSize = 16f; btn.setTextColor(Color.WHITE)
         btn.setTypeface(btn.typeface, Typeface.BOLD)
         btn.background = GradientDrawable().apply { setColor(0xFF4F46E5.toInt()); cornerRadius = dp(18).toFloat() }
@@ -116,7 +120,7 @@ object Wallpapers {
         root.addView(btn)
         dlg.setContentView(root)
         dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dlg.window?.setLayout((ctx.resources.displayMetrics.widthPixels - dp(24)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlg.window?.setLayout((ctx.resources.displayMetrics.widthPixels - dp(24)), (ctx.resources.displayMetrics.heightPixels * 0.82f).toInt())
         dlg.setOnDismissListener { onClose?.invoke() }
         dlg.show()
     }

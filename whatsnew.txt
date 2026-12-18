@@ -1,1 +1,1 @@
-🎨 Change the wallpaper from KosherTech Settings.
+🎨 Fixed: the Set wallpaper button is always visible.
