@@ -109,6 +109,14 @@ object SelfUpdater {
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        if (intent.getBooleanExtra("uninstall", false)) {      // removing an app: quiet unless Android asks to confirm
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+                if (confirm != null) try { ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {}
+            }
+            return
+        }
         val name = if (intent.getStringExtra("pkg") == SelfUpdater.SETTINGS_PKG) "KosherTech Settings" else "KosherTech Hub"
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {

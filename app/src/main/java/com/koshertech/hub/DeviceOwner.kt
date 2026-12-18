@@ -66,6 +66,28 @@ object DeviceOwner {
         if (!prefs(ctx).getBoolean("applied", false)) apply(ctx)
     }
 
+    /** Uninstalls these apps from the phone (once), as the device owner — no taps needed. */
+    fun removeOnce(ctx: Context, tag: String, pkgs: List<String>) {
+        if (!isOwner(ctx) || prefs(ctx).getBoolean("removed_" + tag, false)) return
+        val installed = pkgs.filter { p -> try { ctx.packageManager.getPackageInfo(p, 0); true } catch (e: Exception) { false } }
+        prefs(ctx).edit().putBoolean("removed_" + tag, true).apply()
+        if (installed.isEmpty()) return
+        val d = dpm(ctx); val a = admin(ctx)
+        try { d.clearUserRestriction(a, UserManager.DISALLOW_UNINSTALL_APPS) } catch (e: Exception) {}
+        val pi = ctx.packageManager.packageInstaller
+        for ((i, p) in installed.withIndex()) {
+            try {
+                val intent = Intent(ctx, InstallReceiver::class.java).putExtra("pkg", p).putExtra("uninstall", true)
+                val flags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or (if (android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0)
+                pi.uninstall(p, android.app.PendingIntent.getBroadcast(ctx, 7000 + i, intent, flags).intentSender)
+            } catch (e: Exception) {}
+        }
+        // Put the "no uninstalling" lock back a little later.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            prefs(ctx).edit().putBoolean("applied", false).apply(); tick(ctx)
+        }, 15_000)
+    }
+
     /** Parent removes protection completely (Hub stops being device owner). */
     fun release(ctx: Context) {
         if (!isOwner(ctx)) return

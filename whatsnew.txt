@@ -1,1 +1,1 @@
-🎨 Fixed: the Set wallpaper button is always visible.
+🧹 Removed the Fossify apps (Camera, Gallery, Files, Clock, Calculator).

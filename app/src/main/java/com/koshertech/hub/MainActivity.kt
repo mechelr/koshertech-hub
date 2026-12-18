@@ -68,14 +68,9 @@ class MainActivity : AppCompatActivity() {
         AppItem("Shulert", "Shuls · Siddur · Zmanim", "com.shulert", 0xFF0D9488.toInt(), ""),
         // Blick Live as a locked web app: only ahblicklive.com (no Play Store app).
         AppItem("Blick Live", "Ah Blick Live", "https://ahblicklive.com/", 0xFF3F3A2E.toInt(), "", "web"),
-        AppItem("Camera", "Take photos", "org.fossify.camera", 0xFF14B8A6.toInt(), ""),
-        AppItem("Clock", "Alarms & timers", firstInstalled("org.fossify.clock", "com.google.android.deskclock", "com.android.deskclock"), 0xFF0EA5E9.toInt(), ""),
-        AppItem("Calculator", "Math", firstInstalled("org.fossify.math", "com.google.android.calculator", "com.android.calculator2"), 0xFF84CC16.toInt(), ""),
         AppItem("Calendar", "Hebrew calendar", "com.koshertech.hub.calendar", 0xFFEC4899.toInt(), "", "calendar"),
         AppItem("Settings", "Controlled settings app", "com.koshertech.settings", 0xFF64748B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings.apk"),
-        AppItem("Gallery", "Your photos", "org.fossify.gallery", 0xFF6366F1.toInt(), ""),
-        AppItem("Files", "File manager", "org.fossify.filemanager", 0xFFF59E0B.toInt(), ""),
         AppItem("Audio Editor", "Cut & edit audio", "com.koshertech.hub.audio", 0xFF8B5CF6.toInt(), "", "audio")
     ) }
 
@@ -162,6 +157,8 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Phone protection is managed by KosherTech", Toast.LENGTH_SHORT).show()
         }
         DeviceOwner.tick(this)
+        DeviceOwner.removeOnce(this, "fossify_v1", listOf("org.fossify.camera", "org.fossify.clock", "org.fossify.math",
+            "org.fossify.gallery", "org.fossify.filemanager"))
         handleGuardRequest(intent)
 
         maybeShowMirror()
