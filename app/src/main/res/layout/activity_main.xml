@@ -19,7 +19,7 @@
             android:orientation="horizontal">
 
             <!-- ===================== PAGE 1 · HOME ===================== -->
-            <ScrollView
+            <androidx.core.widget.NestedScrollView
                 android:id="@+id/pageHome"
                 android:layout_width="400dp"
                 android:layout_height="match_parent"
@@ -28,9 +28,9 @@
                 android:overScrollMode="never">
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingTop="44dp" android:paddingBottom="10dp">
+                    android:paddingTop="44dp" android:paddingBottom="40dp">
 
                     <!-- announcements from KosherTech (hidden when none) -->
                     <LinearLayout android:id="@+id/announcementList" android:layout_width="match_parent"
@@ -101,7 +101,7 @@
                         android:paddingStart="22dp" android:paddingEnd="22dp"
                         android:nestedScrollingEnabled="false" android:overScrollMode="never" android:clipToPadding="false"/>
 
-                    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:minHeight="16dp"/>
+                    <View android:layout_width="match_parent" android:layout_height="16dp"/>
 
                     <!-- (handle removed: every app is on the home screen) -->
                     <FrameLayout android:id="@+id/drawerHandle" android:layout_width="0dp" android:layout_height="24dp"
@@ -110,7 +110,7 @@
                             android:background="@drawable/bg_handle_white"/>
                     </FrameLayout>
                 </LinearLayout>
-            </ScrollView>
+            </androidx.core.widget.NestedScrollView>
 
             <!-- ===================== PAGE 3 · PARENTAL CONTROLS ===================== -->
             <ScrollView

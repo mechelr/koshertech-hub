@@ -1,1 +1,1 @@
-🎛️ New Control Center: pull down on the home screen.
+📱 Fixed: you can now scroll down to see all your apps.

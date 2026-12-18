@@ -627,7 +627,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Pull down at the top of the Home page to open Quick settings. */
     private fun setupPullDown() {
-        val sv = findViewById<ScrollView>(R.id.pageHome)
+        val sv = findViewById<androidx.core.widget.NestedScrollView>(R.id.pageHome)
         var downY = -1f; var fired = false
         var startY = 0f
         sv.setOnTouchListener { _, e ->
