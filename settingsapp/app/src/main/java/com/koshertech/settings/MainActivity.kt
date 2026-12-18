@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileBattery).setOnClickListener { openBattery() }
         findViewById<View>(R.id.tileKeyboard).setOnClickListener { openKeyboardLanguages() }
         findViewById<View>(R.id.tileParental).setOnClickListener { openHub("parental") }
+        findViewById<View>(R.id.tileWallpaper).setOnClickListener { openHub("wallpaper") }
         findViewById<View>(R.id.ktBubble).setOnClickListener { openHub("panel") }
 
         initFlash()

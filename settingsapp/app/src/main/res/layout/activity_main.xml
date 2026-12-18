@@ -18,26 +18,45 @@
                     android:text="" android:textColor="@color/s_sub" android:textSize="14sp"/>
             </LinearLayout>
 
-            <!-- Parental controls (opens the KosherTech parental screen) -->
-            <LinearLayout android:id="@+id/tileParental" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_hero"
-                android:padding="18dp" android:layout_marginTop="20dp" android:elevation="3dp"
-                android:clickable="true" android:focusable="true">
-                <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/s_tone_indigo">
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center"
-                        android:src="@drawable/ic_s_shieldfill" app:tint="#4F5BD5" android:contentDescription="@null"/>
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:orientation="vertical" android:layout_marginStart="16dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Parental controls"
-                        android:textColor="#FFFFFF" android:textSize="18sp" android:fontFamily="sans-serif-medium"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="App lock, bedtime, screen time &amp; requests" android:textColor="#DDE1FF" android:textSize="13sp"
-                        android:layout_marginTop="2dp"/>
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="KosherTech"
+                    android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.03"
+                    android:layout_marginStart="12dp" android:layout_marginTop="22dp" android:layout_marginBottom="8dp"/>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                    android:background="@drawable/s_group" android:padding="4dp">
+                    <LinearLayout android:id="@+id/tileParental" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_indigo">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_shield" app:tint="#4F5BD5" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Parental controls"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App lock, bedtime, screen time &amp; requests"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/tileWallpaper" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/s_rowbg"
+                        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="13dp" android:paddingBottom="13dp"
+                        android:clickable="true" android:focusable="true">
+                        <FrameLayout android:layout_width="40dp" android:layout_height="40dp" android:background="@drawable/s_tone_pink">
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                                android:src="@drawable/ic_s_image" app:tint="#D01884" android:contentDescription="@null"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:orientation="vertical" android:layout_marginStart="16dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Wallpaper"
+                                android:textColor="@color/s_text" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Change the home screen background"
+                                android:textColor="@color/s_sub" android:textSize="13sp" android:layout_marginTop="1dp"/>
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
-                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_s_chev"
-                    app:tint="#FFFFFF" android:contentDescription="@null"/>
-            </LinearLayout>
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Connections"
                     android:textColor="#4F5BD5" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:letterSpacing="0.03"

@@ -460,6 +460,9 @@ class MainActivity : AppCompatActivity() {
         when (what) {
             "parental" -> openParental(true)
             "panel" -> showKtPanel(true)
+            "wallpaper" -> Wallpapers.showPicker(this, { backToSettings() }) {
+                applyWallpaper(); Toast.makeText(this, "Wallpaper changed", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 

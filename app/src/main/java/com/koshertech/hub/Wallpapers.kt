@@ -71,7 +71,7 @@ object Wallpapers {
         return LayerDrawable(layers.toTypedArray())
     }
 
-    fun showPicker(ctx: Context, onApply: () -> Unit) {
+    fun showPicker(ctx: Context, onClose: (() -> Unit)? = null, onApply: () -> Unit) {
         val d = ctx.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val dlg = Dialog(ctx); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -117,6 +117,7 @@ object Wallpapers {
         dlg.setContentView(root)
         dlg.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dlg.window?.setLayout((ctx.resources.displayMetrics.widthPixels - dp(24)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        dlg.setOnDismissListener { onClose?.invoke() }
         dlg.show()
     }
 }
