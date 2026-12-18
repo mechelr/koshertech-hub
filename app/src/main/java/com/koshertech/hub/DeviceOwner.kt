@@ -38,6 +38,10 @@ object DeviceOwner {
         try {
             for (r in RESTRICTIONS) d.addUserRestriction(a, r)
             d.setUninstallBlocked(a, ctx.packageName, true)
+            // Let the Clock show alarms (notifications) without asking.
+            if (android.os.Build.VERSION.SDK_INT >= 33) try {
+                d.setPermissionGrantState(a, ctx.packageName, "android.permission.POST_NOTIFICATIONS", DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED)
+            } catch (e: Exception) {}
             d.setUninstallBlocked(a, GuardService.SETTINGS_APP, true)
             // The Hub is always the home screen.
             val f = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME); addCategory(Intent.CATEGORY_DEFAULT) }

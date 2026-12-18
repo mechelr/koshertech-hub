@@ -1,1 +1,1 @@
-🧹 Removed the Fossify apps (Camera, Gallery, Files, Clock, Calculator).
+⏰ New: KosherTech Clock — alarms, world clock, stopwatch and timers.

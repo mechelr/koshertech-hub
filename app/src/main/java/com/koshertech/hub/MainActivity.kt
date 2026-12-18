@@ -69,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         // Blick Live as a locked web app: only ahblicklive.com (no Play Store app).
         AppItem("Blick Live", "Ah Blick Live", "https://ahblicklive.com/", 0xFF3F3A2E.toInt(), "", "web"),
         AppItem("Calendar", "Hebrew calendar", "com.koshertech.hub.calendar", 0xFFEC4899.toInt(), "", "calendar"),
+        AppItem("Clock", "Alarms & timers", "com.koshertech.hub.clock", 0xFFFF9F0A.toInt(), "", "clock"),
         AppItem("Settings", "Controlled settings app", "com.koshertech.settings", 0xFF64748B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings.apk"),
         AppItem("Audio Editor", "Cut & edit audio", "com.koshertech.hub.audio", 0xFF8B5CF6.toInt(), "", "audio")
@@ -1572,6 +1573,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (app.internal == "calendar") { startActivity(Intent(this, CalendarActivity::class.java)); return }
         if (app.internal == "audio") { startActivity(Intent(this, AudioEditorActivity::class.java)); return }
+        if (app.internal == "clock") { startActivity(Intent(this, ClockActivity::class.java)); return }
         if (app.internal == "web") {
             startActivity(Intent(this, WebAppActivity::class.java).putExtra("url", app.packageName).putExtra("title", app.name)); return
         }
