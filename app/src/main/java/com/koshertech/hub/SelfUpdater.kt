@@ -68,7 +68,11 @@ object SelfUpdater {
                 val o = JSONObject(get(HUB_VERSION))
                 val code = o.optLong("versionCode", 0); val url = o.optString("url", "")
                 if (code > installedCode(app, app.packageName) && url.isNotBlank() && mayTry(app, "hub", code)) {
-                    install(app, download(app, url, "hub-update.apk"), app.packageName)
+                    val f = download(app, url, "hub-update.apk")
+                    // Make sure we really got the new version (not an old cached copy) before installing.
+                    val got = try { app.packageManager.getPackageArchiveInfo(f.path, 0)?.let { if (android.os.Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: -1L } catch (e: Exception) { -1L }
+                    if (got in 0 until code) { prefs(app).edit().remove("hub_at").apply(); return@Thread }
+                    install(app, f, app.packageName)
                     return@Thread            // the Hub restarts after its own update; Settings is checked next time
                 }
             } catch (e: Exception) {}
