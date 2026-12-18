@@ -26,10 +26,12 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Rename APK
-        run: cp settingsapp/app/build/outputs/apk/debug/app-debug.apk KosherTechSettings.apk
+        run: |
+          cp settingsapp/app/build/outputs/apk/debug/app-debug.apk KosherTechSettings.apk
+          cp settingsapp/app/build/outputs/apk/debug/app-debug.apk KosherTechSettings-${{ github.run_number }}.apk
       - name: Write version file
         run: |
-          echo "{\"versionCode\": ${{ github.run_number }}, \"url\": \"https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings.apk\"}" > settings-version.json
+          echo "{\"versionCode\": ${{ github.run_number }}, \"url\": \"https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings-${{ github.run_number }}.apk\"}" > settings-version.json
           cat settings-version.json
       - name: Publish Release
         uses: softprops/action-gh-release@v2
@@ -38,4 +40,5 @@ jobs:
           name: KosherTech Settings
           files: |
             KosherTechSettings.apk
+            KosherTechSettings-${{ github.run_number }}.apk
             settings-version.json
