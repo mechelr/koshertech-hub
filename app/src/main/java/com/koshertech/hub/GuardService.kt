@@ -135,14 +135,37 @@ class GuardService : AccessibilityService() {
         val now = System.currentTimeMillis()
         if (p == fastPkg && now - fastAt < 400) return
         fastPkg = p; fastAt = now
-        if (p == packageName || p == SETTINGS_APP || p == ANDROID_SETTINGS || p == "android" || p == "com.android.systemui") return
+        if (p == ANDROID_SETTINGS) {
+            // Settings coming up without KosherTech Settings / the Hub opening it (e.g. from the pull-down) → block now.
+            if (!settingsPass(this) && prevEvent != SETTINGS_APP && prevEvent != packageName && prevEvent != ANDROID_SETTINGS)
+                block(ANDROID_SETTINGS, "Phone settings")
+            return
+        }
+        if (p == packageName || p == SETTINGS_APP || p == "android" || p == "com.android.systemui") return
         if (p in ESSENTIAL || p in keyboards || p.startsWith("com.miradore")) return
         if (p in approvedApps()) return
         block(p, null)
     }
 
+    /** Tapping the gear (or anything "Settings") in the pull-down: cover the screen before Settings even opens. */
+    private fun shadeClick(e: AccessibilityEvent) {
+        if (overlay != null || DeviceOwner.inMaintenance(this) || settingsPass(this)) return
+        val src = try { e.source } catch (x: Exception) { null }
+        val words = buildString {
+            append(e.contentDescription ?: ""); append(' '); append(e.text?.joinToString(" ") ?: "")
+            if (src != null) { append(' '); append(src.contentDescription ?: ""); append(' '); append(src.viewIdResourceName ?: "") }
+        }.lowercase()
+        if (!words.contains("setting")) return
+        block(ANDROID_SETTINGS, "Phone settings")
+        if (android.os.Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+    }
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { fastCheck(); return }
+        if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
+            if (e.packageName?.toString() == "com.android.systemui") shadeClick(e)
+            return
+        }
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = e.packageName?.toString() ?: return
         val cls = e.className?.toString() ?: ""
