@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileBattery).setOnClickListener { openBattery() }
         findViewById<View>(R.id.tileKeyboard).setOnClickListener { openKeyboardLanguages() }
         findViewById<View>(R.id.tileParental).setOnClickListener { openHub("parental") }
+        setupSearch()
         findViewById<View>(R.id.tileWallpaper).setOnClickListener { openHub("wallpaper") }
         findViewById<View>(R.id.ktBubble).setOnClickListener { openHub("panel") }
 
@@ -50,6 +51,42 @@ class MainActivity : AppCompatActivity() {
         paintRotate()
 
         findViewById<TextView>(R.id.deviceModel).text = Build.MANUFACTURER + " " + Build.MODEL
+    }
+
+    /** Search: shows only the rows whose name matches (like iPhone Settings). */
+    private fun setupSearch() {
+        val list = findViewById<LinearLayout>(R.id.settingsList)
+        findViewById<android.widget.EditText>(R.id.searchBox).addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val q = s?.toString()?.trim()?.lowercase() ?: ""
+                for (i in 0 until list.childCount) {
+                    val v = list.getChildAt(i); val tag = v.tag as? String ?: continue
+                    when {
+                        tag.startsWith("row:") -> v.visibility = if (q.isEmpty() || tag.lowercase().contains(q)) View.VISIBLE else View.GONE
+                        tag == "note" -> v.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE
+                        tag == "group" && v is ViewGroup -> {
+                            var any = false
+                            for (j in 0 until v.childCount) {
+                                val r = v.getChildAt(j); val t = r.tag as? String
+                                if (t != null && t.startsWith("row:")) {
+                                    val show = q.isEmpty() || t.lowercase().contains(q); r.visibility = if (show) View.VISIBLE else View.GONE; if (show) any = true
+                                } else r.visibility = if (q.isEmpty()) View.VISIBLE else View.GONE   // separators
+                            }
+                            v.visibility = if (any) View.VISIBLE else View.GONE
+                        }
+                    }
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+    }
+
+    private fun paintWifi() {
+        try {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+            findViewById<TextView>(R.id.wifiState).text = if (wm.isWifiEnabled) "On" else "Off"
+        } catch (e: Exception) {}
     }
 
     /** Parental controls and the KosherTech account panel live in the KosherTech Hub. */
@@ -85,7 +122,7 @@ class MainActivity : AppCompatActivity() {
             cm.setTorchMode(id, torchOn)
             val tv = findViewById<TextView>(R.id.flashState)
             tv.text = if (torchOn) "On" else "Off"
-            tv.setTextColor(if (torchOn) 0xFF1A73E8.toInt() else 0xFF80868B.toInt())
+            tv.setTextColor(if (torchOn) 0xFF8E8E93.toInt() else 0xFF8E8E93.toInt())
         } catch (e: Exception) { Toast.makeText(this, "Couldn't toggle the flashlight.", Toast.LENGTH_SHORT).show() }
     }
 
@@ -97,7 +134,7 @@ class MainActivity : AppCompatActivity() {
         val tv = findViewById<TextView>(R.id.rotateState)
         val on = isAutoRotate()
         tv.text = if (on) "On" else "Off"
-        tv.setTextColor(if (on) 0xFF1A73E8.toInt() else 0xFF80868B.toInt())
+        tv.setTextColor(if (on) 0xFF8E8E93.toInt() else 0xFF8E8E93.toInt())
     }
 
     private fun toggleRotate() {
@@ -301,6 +338,7 @@ class MainActivity : AppCompatActivity() {
 
     // ===== BATTERY =====
     override fun onResume() {
+        paintWifi()
         super.onResume()
         try {
             val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
