@@ -183,7 +183,7 @@ class GuardService : AccessibilityService() {
         if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg
-        if (leaving && pkg == packageName) { ui.removeCallbacks(finishLeave); ui.postDelayed(finishLeave, 120); return }
+        if (leaving) { onLeavingEvent(pkg, cls); return }
 
         // Uninstall pop-ups are never allowed (from anywhere).
         if ((pkg.endsWith("packageinstaller") || pkg == "android") && cls.contains("Uninstall", true)) { block(pkg, "Uninstalling apps"); return }
@@ -256,7 +256,7 @@ class GuardService : AccessibilityService() {
     private fun block(pkg: String, label: String?, locked: Boolean = false) {
         lastBlock = System.currentTimeMillis()
         if (overlay != null && overlayPkg == pkg) return     // already covered
-        if (leaving) { leaving = false; ui.removeCallbacks(finishLeave) }
+        if (leaving) { leaving = false; ui.removeCallbacks(finishLeave); ui.removeCallbacks(leaveTimeout) }
         try {
             showOverlay(pkg, label, locked)                   // stays until "Go home" / "Request access"
         } catch (e: Exception) {
@@ -278,25 +278,64 @@ class GuardService : AccessibilityService() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(12) }
     }
 
-    // Go home: the black page stays up while the Hub opens behind it, then disappears —
-    // so the blocked screen is never seen again on the way.
+    // Go back: the blocked screen is closed (like pressing Back) while the black page stays up,
+    // so you land where you were before — and the app opens normally next time.
+    // If Back doesn't get away from blocked screens after a few tries, it goes Home instead.
     private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private var leaving = false
-    private val finishLeave = Runnable { leaving = false; hideOverlay() }
-    private fun leaveTo(start: () -> Unit) {
-        if (leaving) return
-        leaving = true
-        start()
-        ui.removeCallbacks(finishLeave)
-        ui.postDelayed(finishLeave, 900)          // safety: never stay stuck
+    private var backTries = 0
+    private var afterLeave: (() -> Unit)? = null
+    private val finishLeave = Runnable {
+        leaving = false; hideOverlay()
+        val a = afterLeave; afterLeave = null; a?.invoke()
     }
-    private fun goHome() = leaveTo { performGlobalAction(GLOBAL_ACTION_HOME) }
+    private val leaveTimeout = Runnable {
+        if (!leaving) return@Runnable
+        // Nothing allowed came up in time: make sure we end somewhere safe.
+        if (topIsBlocked()) { performGlobalAction(GLOBAL_ACTION_HOME); ui.postDelayed(finishLeave, 400) } else finishLeave.run()
+    }
+
+    private fun setCoverFocusable(f: Boolean) {
+        val root = cover ?: return; val lp = coverLp ?: return
+        lp.flags = if (f) SHOWN_FLAGS else (SHOWN_FLAGS or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        try { wm.updateViewLayout(root, lp) } catch (e: Exception) {}
+    }
+
+    private fun goBack(after: (() -> Unit)? = null) {
+        if (leaving) return
+        leaving = true; backTries = 0; afterLeave = after
+        setCoverFocusable(false)                  // so Back goes to the app underneath, not to this page
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        ui.removeCallbacks(finishLeave); ui.removeCallbacks(leaveTimeout)
+        ui.postDelayed(leaveTimeout, 1300)
+    }
+
+    /** Is this screen OK to show (used while leaving)? */
+    private fun allowedNow(pkg: String, cls: String): Boolean {
+        if (pkg == packageName || pkg == SETTINGS_APP || pkg in ESSENTIAL || pkg in keyboards || pkg.startsWith("com.miradore")) return true
+        if (pkg in CALL_APPS && inCall()) return true
+        if (pkg == ANDROID_SETTINGS) return false
+        if (pkg in approvedApps()) return ParentalRules.state(this, pkg).allowed
+        return false
+    }
+    private fun topIsBlocked(): Boolean { val p = topAppPackage() ?: return false; return !allowedNow(p, "") }
+
+    private fun onLeavingEvent(pkg: String, cls: String) {
+        if (pkg == "com.android.systemui" || pkg == "android" || pkg in keyboards) return
+        if (allowedNow(pkg, cls)) {
+            ui.removeCallbacks(leaveTimeout); ui.removeCallbacks(finishLeave); ui.postDelayed(finishLeave, 120)
+        } else if (backTries < 3) {
+            backTries++; performGlobalAction(GLOBAL_ACTION_BACK)
+        } else {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+    }
 
     private fun prepareOverlay() {
         if (cover != null) return
         val root = object : FrameLayout(this) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                if (overlay != null && event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) goHome(); return true }
+                if (overlay != null && event.keyCode == KeyEvent.KEYCODE_BACK) { if (event.action == KeyEvent.ACTION_UP) goBack(); return true }
                 return super.dispatchKeyEvent(event)
             }
         }
@@ -311,10 +350,10 @@ class GuardService : AccessibilityService() {
         col.addView(title)
         val sub = TextView(this); sub.textSize = 15f; sub.setTextColor(0xFF94A3B8.toInt()); sub.gravity = Gravity.CENTER
         sub.setPadding(0, 0, 0, dp(22)); col.addView(sub)
-        col.addView(pill("Go home", Color.WHITE, Color.BLACK, 0) { goHome() })
+        col.addView(pill("Go back", Color.WHITE, Color.BLACK, 0) { goBack() })
         val req = pill("Request access", Color.BLACK, Color.WHITE, Color.WHITE) {
             val name = overlayName; val pkg = overlayPkg
-            leaveTo {
+            goBack {
                 startActivity(Intent(this, MainActivity::class.java)
                     .putExtra("guard_request_name", name).putExtra("guard_request_pkg", pkg)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
@@ -344,6 +383,7 @@ class GuardService : AccessibilityService() {
         coverSub?.text = if (locked) "Parental Controls has locked this app for now." else "This is not approved on your KosherTech phone."
         coverRequest?.visibility = if (locked) View.GONE else View.VISIBLE
         root.visibility = View.VISIBLE
+        leaving = false; ui.removeCallbacks(finishLeave); ui.removeCallbacks(leaveTimeout)
         lp.flags = SHOWN_FLAGS
         wm.updateViewLayout(root, lp)
         root.requestFocus()

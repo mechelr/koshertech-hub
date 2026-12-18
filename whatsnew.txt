@@ -1,1 +1,1 @@
-🛡️ Stricter Guard: anything that is not a KosherTech app shows the KosherTech page.
+↩️ The KosherTech page now has "Go back": it closes only the blocked screen and returns you to where you were.
