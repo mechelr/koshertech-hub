@@ -1,1 +1,1 @@
-🎨 New colorful wallpapers.
+🛡️ Stricter Guard: anything that is not a KosherTech app shows the KosherTech page.

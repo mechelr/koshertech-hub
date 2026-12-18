@@ -36,18 +36,20 @@ class GuardService : AccessibilityService() {
         const val ANDROID_SETTINGS = "com.android.settings"
 
         /** Phone parts that always stay usable. */
+        /** System pop-ups that are always fine (permissions, installer, SIM/emergency alerts). Apps are NOT here. */
         val ESSENTIAL = setOf(
             "android", "com.android.systemui",
-            "com.android.server.telecom", "com.android.phone", "com.android.incallui",
-            "com.google.android.dialer", "com.android.dialer",
-            "com.google.android.contacts", "com.android.contacts",
             "com.google.android.permissioncontroller", "com.android.permissioncontroller",
             "com.google.android.packageinstaller", "com.android.packageinstaller",
             "com.android.bluetooth", "com.android.emergency",
             "com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver",
-            "com.google.android.deskclock", "com.android.deskclock",       // alarms ringing
             "com.android.stk", "com.android.simappdialog"
         )
+        /** Phone-call screens: allowed only while a call is ringing or going on. */
+        val CALL_APPS = setOf("com.android.server.telecom", "com.android.phone", "com.android.incallui",
+            "com.google.android.dialer", "com.android.dialer")
+        /** Clock apps: only the alarm / timer ringing screen is allowed. */
+        val CLOCKS = setOf("com.google.android.deskclock", "com.android.deskclock")
 
         /** Screens that must never stay hidden behind the black page. */
         val CALLS = setOf("com.android.server.telecom", "com.android.phone", "com.android.incallui",
@@ -102,6 +104,11 @@ class GuardService : AccessibilityService() {
 
     private var approvedCache: Set<String> = emptySet()
     private var approvedAt = 0L
+    private fun inCall(): Boolean = try {
+        val m = (getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager).mode
+        m == android.media.AudioManager.MODE_RINGTONE || m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION
+    } catch (e: Exception) { false }
+
     private fun approvedApps(): Set<String> {
         val now = System.currentTimeMillis()
         if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return approvedCache
@@ -142,7 +149,8 @@ class GuardService : AccessibilityService() {
             return
         }
         if (p == packageName || p == SETTINGS_APP || p == "android" || p == "com.android.systemui") return
-        if (p in ESSENTIAL || p in keyboards || p.startsWith("com.miradore")) return
+        if (p in ESSENTIAL || p in keyboards || p.startsWith("com.miradore") || p in CLOCKS) return
+        if (p in CALL_APPS && inCall()) return
         if (p in approvedApps()) return
         block(p, null)
     }
@@ -197,10 +205,10 @@ class GuardService : AccessibilityService() {
         settingsOk = false
         lastFront = pkg
 
-        if (pkg in ESSENTIAL) {
-            if (pkg in CALLS) hideOverlay()                // an incoming call or alarm always gets through
-            return
-        }
+        if (pkg in ESSENTIAL) return
+        // Calls and alarms always get through (and clear the black page).
+        if (pkg in CALL_APPS && (inCall() || pkg == "com.android.server.telecom")) { hideOverlay(); return }
+        if (pkg in CLOCKS && (cls.contains("Alarm", true) || cls.contains("Timer", true) || cls.contains("Ringing", true))) { hideOverlay(); return }
         if (pkg in approvedApps()) {
             // The black page never goes away by itself — only its buttons (or a phone call) remove it.
             // Approved apps are still subject to Parental Controls hours / bedtime.
