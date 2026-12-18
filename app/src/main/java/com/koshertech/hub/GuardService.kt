@@ -113,13 +113,42 @@ class GuardService : AccessibilityService() {
         return s
     }
 
+    // ===== Early warning =====
+    // An app's window (even its splash screen) shows up in the window list before the app has
+    // finished drawing. Checking it there lets the black page come up before the app is visible.
+    private var fastPkg = ""
+    private var fastAt = 0L
+    private fun topAppPackage(): String? {
+        return try {
+            for (w in windows) {
+                if (w.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue
+                val r = w.root ?: continue
+                val p = r.packageName?.toString()
+                return p
+            }
+            null
+        } catch (e: Exception) { null }
+    }
+    private fun fastCheck() {
+        if (overlay != null || leaving || DeviceOwner.inMaintenance(this)) return
+        val p = topAppPackage() ?: return
+        val now = System.currentTimeMillis()
+        if (p == fastPkg && now - fastAt < 400) return
+        fastPkg = p; fastAt = now
+        if (p == packageName || p == SETTINGS_APP || p == ANDROID_SETTINGS || p == "android" || p == "com.android.systemui") return
+        if (p in ESSENTIAL || p in keyboards || p.startsWith("com.miradore")) return
+        if (p in approvedApps()) return
+        block(p, null)
+    }
+
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { fastCheck(); return }
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = e.packageName?.toString() ?: return
         val cls = e.className?.toString() ?: ""
         if (cls.contains("Toast")) return
         val now0 = System.currentTimeMillis()
-        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this) }
+        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this); refreshKeyboards() }
         if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg
@@ -155,7 +184,6 @@ class GuardService : AccessibilityService() {
             if (pkg != packageName && pkg != SETTINGS_APP && !ParentalRules.state(this, pkg).allowed) block(pkg, null, locked = true)
             return
         }
-        refreshKeyboards()
         if (pkg in keyboards) return
         block(pkg, null)
     }
@@ -196,8 +224,8 @@ class GuardService : AccessibilityService() {
 
     private fun block(pkg: String, label: String?, locked: Boolean = false) {
         lastBlock = System.currentTimeMillis()
-        if (leaving) { leaving = false; ui.removeCallbacks(finishLeave) }
         if (overlay != null && overlayPkg == pkg) return     // already covered
+        if (leaving) { leaving = false; ui.removeCallbacks(finishLeave) }
         try {
             showOverlay(pkg, label, locked)                   // stays until "Go home" / "Request access"
         } catch (e: Exception) {
