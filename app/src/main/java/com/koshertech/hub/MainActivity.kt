@@ -231,7 +231,7 @@ class MainActivity : AppCompatActivity() {
         val badge = findViewById<TextView>(R.id.guardBadge)
         badge.text = if (on) "ON" else "OFF"
         badge.setTextColor(if (on) 0xFF047857.toInt() else 0xFFBE123C.toInt())
-        badge.setBackgroundResource(if (on) R.drawable.bg_p_green else R.drawable.bg_p_red)
+        badge.text = if (on) "On" else "Off"; badge.setTextColor(0xFF8E8E93.toInt())
     }
 
     private fun openAccessibility() {
@@ -260,13 +260,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.tileProtect).visibility = if (maint) View.VISIBLE else View.GONE
         val sub = findViewById<TextView>(R.id.protectSub); val badge = findViewById<TextView>(R.id.protectBadge)
         when {
-            !owner -> { sub.text = "Not set up (needs setup after a reset)"; badge.text = "OFF"; badge.setTextColor(0xFFBE123C.toInt()); badge.setBackgroundResource(R.drawable.bg_p_red) }
+            !owner -> { sub.text = "Not set up (needs setup after a reset)"; badge.text = "Off"; badge.setTextColor(0xFF8E8E93.toInt()) }
             maint -> {
                 val min = ((DeviceOwner.maintenanceUntil(this) - System.currentTimeMillis()) / 60000 + 1)
-                sub.text = "Paused for maintenance — back on in $min min"; badge.text = "PAUSED"
-                badge.setTextColor(0xFFB45309.toInt()); badge.setBackgroundResource(R.drawable.bg_p_orange)
+                sub.text = "Paused for maintenance — back on in $min min"; badge.text = "Paused"
+                badge.setTextColor(0xFFFF9500.toInt())
             }
-            else -> { sub.text = "Safe mode, reset and uninstalling are blocked"; badge.text = "ON"; badge.setTextColor(0xFF047857.toInt()); badge.setBackgroundResource(R.drawable.bg_p_green) }
+            else -> { sub.text = "Safe mode, reset and uninstalling are blocked"; badge.text = "On"; badge.setTextColor(0xFF8E8E93.toInt()) }
         }
     }
 
@@ -1459,7 +1459,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun styleSwitch(sw: androidx.appcompat.widget.SwitchCompat, on: Int) {
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(on, 0xFFCBD5E1.toInt()))
+        sw.trackTintList = android.content.res.ColorStateList(states, intArrayOf(0xFF34C759.toInt(), 0xFFE9E9EA.toInt()))
         sw.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt()))
     }
 
