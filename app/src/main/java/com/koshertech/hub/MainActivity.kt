@@ -121,10 +121,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.searchPill).setOnClickListener { openDrawer(true) }
         findViewById<View>(R.id.drawerHandle).setOnClickListener { openDrawer(false) }
         findViewById<View>(R.id.seeAll).setOnClickListener { openDrawer(false) }
-        window.statusBarColor = 0xFFF6F7FB.toInt(); window.navigationBarColor = 0xFFF6F7FB.toInt()
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+        window.navigationBarColor = 0xFFFFFFFF.toInt()
+        applyWallpaper()
         findViewById<View>(R.id.glanceDot).visibility = View.GONE
         setupDrawer()
         setupPullDown()
@@ -293,7 +291,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyWallpaper() {
         val root = findViewById<View>(R.id.root)
-        root.background = Wallpapers.drawable(Wallpapers.selected(this), resources.displayMetrics.widthPixels)
+        val sel = Wallpapers.selected(this)
+        root.background = Wallpapers.drawable(sel, resources.displayMetrics.widthPixels)
+        root.invalidate()
+        window.statusBarColor = Wallpapers.topColor(sel)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = if (Wallpapers.isDark(sel)) 0 else
+            (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0))
     }
 
     private fun pastNetz(today: List<Zman>): Boolean = try {
@@ -329,7 +333,7 @@ class MainActivity : AppCompatActivity() {
         })
         ith.attachToRecyclerView(recycler)
         findViewById<View>(R.id.editDone).setOnClickListener { exitEdit() }
-        findViewById<View>(R.id.editWallpaper).setOnClickListener { Wallpapers.showPicker(this) { applyWallpaper() } }
+        findViewById<View>(R.id.editWallpaper).setOnClickListener { Wallpapers.showPicker(this) { applyWallpaper(); Toast.makeText(this, "Wallpaper changed", Toast.LENGTH_SHORT).show() } }
     }
 
     private fun enterEdit() {
@@ -618,7 +622,7 @@ class MainActivity : AppCompatActivity() {
             .setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction { d.visibility = View.GONE }.start()
     }
 
-    private fun openQuick() { QuickSettings.show(this, { Wallpapers.showPicker(this) { applyWallpaper() } }, { showKtPanel(false) }) }
+    private fun openQuick() { QuickSettings.show(this, { Wallpapers.showPicker(this) { applyWallpaper(); Toast.makeText(this, "Wallpaper changed", Toast.LENGTH_SHORT).show() } }, { showKtPanel(false) }) }
 
     /** Pull down at the top of the Home page to open Quick settings. */
     private fun setupPullDown() {
