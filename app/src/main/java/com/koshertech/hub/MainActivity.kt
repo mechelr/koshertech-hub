@@ -491,65 +491,104 @@ class MainActivity : AppCompatActivity() {
 
     private fun showKtPanel(fromSettings: Boolean = false) {
         var chosen = false
-        val dlg = Dialog(this); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val box = LinearLayout(this); box.orientation = LinearLayout.VERTICAL; box.setPadding(dp(22), dp(14), dp(22), dp(22))
-        box.background = GradientDrawable().apply {
-            setColor(0xFFFFFFFF.toInt()); cornerRadii = floatArrayOf(dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), dp(28).toFloat(), 0f, 0f, 0f, 0f)
-        }
-        val grab = View(this); grab.background = GradientDrawable().apply { setColor(0x33000000); cornerRadius = dp(2).toFloat() }
-        box.addView(grab, LinearLayout.LayoutParams(dp(32), dp(4)).also { it.gravity = Gravity.CENTER_HORIZONTAL; it.bottomMargin = dp(16) })
-        val head = LinearLayout(this); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
-        val logo = ImageView(this); logo.setImageResource(R.drawable.ic_logo); head.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
-        val ht = TextView(this); ht.text = "KosherTech"; ht.textSize = 21f; ht.setTextColor(0xFF1B1C1F.toInt()); ht.setTypeface(ht.typeface, Typeface.BOLD)
-        ht.setPadding(dp(12), 0, 0, 0); head.addView(ht); box.addView(head)
+        val night = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val BG = if (night) 0xFF000000.toInt() else 0xFFF2F2F7.toInt()
+        val CARD = if (night) 0xFF1C1C1E.toInt() else 0xFFFFFFFF.toInt()
+        val TEXT = if (night) 0xFFFFFFFF.toInt() else 0xFF000000.toInt()
+        val SUB = 0xFF8E8E93.toInt()
+        val LINE = if (night) 0xFF38383A.toInt() else 0xFFD1D1D6.toInt()
+        val BLUE = 0xFF007AFF.toInt()
 
-        // ID card
-        val idCard = LinearLayout(this); idCard.orientation = LinearLayout.VERTICAL; idCard.setPadding(dp(18), dp(16), dp(18), dp(16))
-        idCard.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF4F5BD5.toInt(), 0xFF7B61FF.toInt())).apply { cornerRadius = dp(22).toFloat() }
-        val l1 = TextView(this); l1.text = "Your KosherTech ID"; l1.textSize = 13f; l1.setTextColor(0xFFDDE1FF.toInt())
-        val idv = TextView(this); idv.text = ktId().chunked(4).joinToString(" "); idv.textSize = 30f; idv.setTextColor(0xFFFFFFFF.toInt())
-        idv.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD); idv.letterSpacing = 0.08f; idv.setPadding(0, dp(4), 0, dp(2))
-        val l2 = TextView(this); l2.text = "Tell this to KosherTech when you call for help"; l2.textSize = 12.5f; l2.setTextColor(0xFFDDE1FF.toInt())
-        idCard.addView(l1); idCard.addView(idv); idCard.addView(l2)
-        box.addView(idCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(16) })
+        val dlg = Dialog(this, android.R.style.Theme_Material_Light_NoActionBar)
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val outer = LinearLayout(this); outer.orientation = LinearLayout.VERTICAL; outer.setBackgroundColor(BG)
 
-        data class Item(val icon: String, val label: String, val tint: Int, val go: () -> Unit)
-        val items = listOf(
-            Item("💬", "Live chat", 0xFFE8F0FE.toInt()) { startActivity(Intent(this, ChatActivity::class.java)) },
-            Item("❓", "Help & support", 0xFFE6F4EA.toInt()) { showHelp() },
-            Item("⭐", "Buy a plan", 0xFFFEF7E0.toInt()) { showBuyPlanDialog() },
-            Item("💳", "Update payment", 0xFFFCE8E6.toInt()) { showPaymentDialog(null) },
-            Item("🚩", "Report a loophole", 0xFFF3E8FD.toInt()) { showLoopholeDialog() },
-            Item("👍", "Rate us", 0xFFE0F7FA.toInt()) { showRateDialog() },
-            Item("⬇️", "Check for updates", 0xFFE8EAED.toInt()) {
-                val url = pendingApkUrl
-                if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate() }
-                Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
-            },
-            Item("🪞", "Morning mirror", 0xFFFFF0E5.toInt()) { startActivity(Intent(this, MirrorActivity::class.java)) }
-        )
-        var row: LinearLayout? = null
-        for ((i, it) in items.withIndex()) {
-            if (i % 2 == 0) { row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL
-                box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(10) }) }
-            val cell = LinearLayout(this); cell.orientation = LinearLayout.HORIZONTAL; cell.gravity = Gravity.CENTER_VERTICAL
-            cell.setPadding(dp(12), dp(14), dp(10), dp(14))
-            cell.background = GradientDrawable().apply { setColor(it.tint); cornerRadius = dp(18).toFloat() }
-            val ic = TextView(this); ic.text = it.icon; ic.textSize = 17f
-            val tx = TextView(this); tx.text = it.label; tx.textSize = 14f; tx.setTextColor(0xFF1B1C1F.toInt()); tx.setTypeface(tx.typeface, Typeface.BOLD)
-            tx.setPadding(dp(10), 0, 0, 0); tx.maxLines = 2
-            cell.addView(ic); cell.addView(tx)
-            cell.setOnClickListener { _ -> chosen = true; dlg.dismiss(); it.go() }
-            row!!.addView(cell, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { lp -> if (i % 2 == 1) lp.marginStart = dp(10) })
+        // nav bar: ‹ Settings
+        val nav = LinearLayout(this); nav.orientation = LinearLayout.HORIZONTAL; nav.gravity = Gravity.CENTER_VERTICAL
+        nav.setPadding(dp(8), dp(40), dp(16), dp(6))
+        val back = TextView(this); back.text = "‹  " + (if (fromSettings) "Settings" else "Back"); back.textSize = 17f; back.setTextColor(BLUE)
+        back.setPadding(dp(8), dp(8), dp(8), dp(8)); back.setOnClickListener { dlg.dismiss() }
+        nav.addView(back); outer.addView(nav)
+
+        val sv = ScrollView(this); val col = LinearLayout(this); col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(16), dp(4), dp(16), dp(40)); sv.addView(col)
+        outer.addView(sv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        // header: avatar, name, ID (like the Apple Account page)
+        val av = FrameLayout(this)
+        av.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF8E9EF0.toInt(), 0xFF5E6AD2.toInt())).apply { shape = GradientDrawable.OVAL }
+        val avI = ImageView(this); avI.setImageResource(R.drawable.ic_x_shield); avI.setColorFilter(0xFFFFFFFF.toInt())
+        av.addView(avI, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+        col.addView(av, LinearLayout.LayoutParams(dp(92), dp(92)).also { it.gravity = Gravity.CENTER_HORIZONTAL; it.topMargin = dp(6) })
+        val nm = TextView(this); nm.text = "KosherTech"; nm.textSize = 26f; nm.setTextColor(TEXT); nm.setTypeface(nm.typeface, Typeface.BOLD)
+        nm.gravity = Gravity.CENTER; nm.setPadding(0, dp(10), 0, 0); col.addView(nm)
+        val nmSub = TextView(this); nmSub.text = Build.MANUFACTURER + " " + Build.MODEL; nmSub.textSize = 15f; nmSub.setTextColor(SUB)
+        nmSub.gravity = Gravity.CENTER; col.addView(nmSub)
+
+        fun group(): LinearLayout { val g = LinearLayout(this); g.orientation = LinearLayout.VERTICAL
+            g.background = GradientDrawable().apply { setColor(CARD); cornerRadius = dp(26).toFloat() }; g.setPadding(0, dp(4), 0, dp(4))
+            g.clipToOutline = true
+            col.addView(g, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(24) })
+            return g }
+        fun footer(t: String) { val f = TextView(this); f.text = t; f.textSize = 13f; f.setTextColor(SUB); f.setPadding(dp(16), dp(7), dp(16), 0); col.addView(f) }
+        fun row(g: LinearLayout, icon: Int, color: Int, title: String, value: String = "", last: Boolean = false, go: () -> Unit) {
+            val r = LinearLayout(this); r.orientation = LinearLayout.HORIZONTAL; r.gravity = Gravity.CENTER_VERTICAL
+            r.setPadding(dp(16), 0, dp(16), 0); r.isClickable = true
+            r.background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22000000), android.graphics.drawable.ColorDrawable(CARD), null)
+            val ic = FrameLayout(this); ic.background = GradientDrawable().apply { setColor(color); cornerRadius = dp(8).toFloat() }
+            val iv = ImageView(this); iv.setImageResource(icon); iv.setColorFilter(0xFFFFFFFF.toInt())
+            ic.addView(iv, FrameLayout.LayoutParams(dp(19), dp(19), Gravity.CENTER))
+            r.addView(ic, LinearLayout.LayoutParams(dp(31), dp(31)))
+            val t = TextView(this); t.text = title; t.textSize = 17f; t.setTextColor(TEXT); t.maxLines = 1
+            r.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).also { it.marginStart = dp(15) })
+            if (value.isNotEmpty()) { val v = TextView(this); v.text = value; v.textSize = 17f; v.setTextColor(SUB); v.setPadding(0, 0, dp(8), 0); r.addView(v) }
+            val ch = TextView(this); ch.text = "›"; ch.textSize = 22f; ch.setTextColor(if (night) 0xFF5A5A5E.toInt() else 0xFFC4C4C7.toInt()); r.addView(ch)
+            r.setOnClickListener { go() }
+            g.addView(r, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)))
+            if (!last) g.addView(View(this).apply { setBackgroundColor(LINE) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)).also { it.marginStart = dp(62) })
         }
-        val ver = TextView(this); ver.text = "KosherTech Hub " + installedVersionName(); ver.textSize = 12f; ver.setTextColor(0xFF80868B.toInt())
-        ver.gravity = Gravity.CENTER; ver.setPadding(0, dp(16), 0, 0); box.addView(ver)
-        dlg.setContentView(box)
+        fun pick(f: () -> Unit) { chosen = true; dlg.dismiss(); f() }
+
+        val idText = ktId().chunked(4).joinToString(" ")
+        val g1 = group()
+        row(g1, R.drawable.ic_x_key, 0xFF5856D6.toInt(), "KosherTech ID", idText, true) {
+            try {
+                (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("KosherTech ID", ktId()))
+                Toast.makeText(this, "ID copied: $idText", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {}
+        }
+        footer("Tell this ID to KosherTech when you call for help.")
+
+        val g2 = group()
+        row(g2, R.drawable.ic_x_chat, 0xFF34C759.toInt(), "Live Chat") { pick { startActivity(Intent(this, ChatActivity::class.java)) } }
+        row(g2, R.drawable.ic_x_help, 0xFF007AFF.toInt(), "Help & Support", last = true) { pick { showHelp() } }
+
+        val g3 = group()
+        row(g3, R.drawable.ic_x_star, 0xFFFF9500.toInt(), "Buy a Plan") { pick { showBuyPlanDialog() } }
+        row(g3, R.drawable.ic_x_card, 0xFF30B0C7.toInt(), "Update Payment", last = true) { pick { showPaymentDialog(null) } }
+
+        val g4 = group()
+        row(g4, R.drawable.ic_x_flag, 0xFFFF3B30.toInt(), "Report a Loophole") { pick { showLoopholeDialog() } }
+        row(g4, R.drawable.ic_x_star, 0xFFFFCC00.toInt(), "Rate Us", last = true) { pick { showRateDialog() } }
+
+        val g5 = group()
+        row(g5, R.drawable.ic_x_download, 0xFF8E8E93.toInt(), "Check for Updates", installedVersionName()) {
+            val url = pendingApkUrl
+            if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate() }
+            Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
+        }
+        row(g5, R.drawable.ic_x_mirror, 0xFF5E5CE6.toInt(), "Morning Mirror", last = true) { pick { startActivity(Intent(this, MirrorActivity::class.java)) } }
+        footer("KosherTech Hub " + installedVersionName())
+
+        dlg.setContentView(outer)
         dlg.window?.let { w ->
-            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
-            w.setGravity(Gravity.BOTTOM)
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            w.setWindowAnimations(android.R.style.Animation_InputMethod)
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            w.statusBarColor = BG
+            @Suppress("DEPRECATION")
+            w.decorView.systemUiVisibility = if (night) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            w.setWindowAnimations(android.R.style.Animation_Activity)
         }
         dlg.setOnDismissListener { if (fromSettings && !chosen) backToSettings() }
         dlg.show()
