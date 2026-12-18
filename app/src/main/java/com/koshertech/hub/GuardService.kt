@@ -123,6 +123,7 @@ class GuardService : AccessibilityService() {
         if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg
+        if (leaving && pkg == packageName) { ui.removeCallbacks(finishLeave); ui.postDelayed(finishLeave, 120); return }
 
         // Uninstall pop-ups are never allowed (from anywhere).
         if ((pkg.endsWith("packageinstaller") || pkg == "android") && cls.contains("Uninstall", true)) { block(pkg, "Uninstalling apps"); return }
@@ -195,6 +196,7 @@ class GuardService : AccessibilityService() {
 
     private fun block(pkg: String, label: String?, locked: Boolean = false) {
         lastBlock = System.currentTimeMillis()
+        if (leaving) { leaving = false; ui.removeCallbacks(finishLeave) }
         if (overlay != null && overlayPkg == pkg) return     // already covered
         try {
             showOverlay(pkg, label, locked)                   // stays until "Go home" / "Request access"
@@ -217,7 +219,19 @@ class GuardService : AccessibilityService() {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(12) }
     }
 
-    private fun goHome() { hideOverlay(); performGlobalAction(GLOBAL_ACTION_HOME) }
+    // Go home: the black page stays up while the Hub opens behind it, then disappears —
+    // so the blocked screen is never seen again on the way.
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private var leaving = false
+    private val finishLeave = Runnable { leaving = false; hideOverlay() }
+    private fun leaveTo(start: () -> Unit) {
+        if (leaving) return
+        leaving = true
+        start()
+        ui.removeCallbacks(finishLeave)
+        ui.postDelayed(finishLeave, 900)          // safety: never stay stuck
+    }
+    private fun goHome() = leaveTo { performGlobalAction(GLOBAL_ACTION_HOME) }
 
     private fun prepareOverlay() {
         if (cover != null) return
@@ -241,10 +255,11 @@ class GuardService : AccessibilityService() {
         col.addView(pill("Go home", Color.WHITE, Color.BLACK, 0) { goHome() })
         val req = pill("Request access", Color.BLACK, Color.WHITE, Color.WHITE) {
             val name = overlayName; val pkg = overlayPkg
-            hideOverlay()
-            startActivity(Intent(this, MainActivity::class.java)
-                .putExtra("guard_request_name", name).putExtra("guard_request_pkg", pkg)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            leaveTo {
+                startActivity(Intent(this, MainActivity::class.java)
+                    .putExtra("guard_request_name", name).putExtra("guard_request_pkg", pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            }
         }
         col.addView(req)
         val foot = TextView(this); foot.text = "KosherTech Guard"; foot.textSize = 12f
