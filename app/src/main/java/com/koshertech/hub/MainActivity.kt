@@ -523,7 +523,7 @@ class MainActivity : AppCompatActivity() {
             Item("👍", "Rate us", 0xFFE0F7FA.toInt()) { showRateDialog() },
             Item("⬇️", "Check for updates", 0xFFE8EAED.toInt()) {
                 val url = pendingApkUrl
-                if (url != null) downloadAndInstall(url) else { setChecking(); checkForUpdate() }
+                if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate() }
                 Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
             },
             Item("🪞", "Morning mirror", 0xFFFFF0E5.toInt()) { startActivity(Intent(this, MirrorActivity::class.java)) }
@@ -1187,8 +1187,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var manualCheck = false
+
     private fun setUpToDate() {
         pendingApkUrl = null
+        // The Hub is current — now make sure KosherTech Settings is current too.
+        SelfUpdater.checkAndInstall(this, includeHub = false)
+        if (manualCheck) {
+            manualCheck = false
+            Toast.makeText(this, "Hub " + installedVersionName() + " is up to date. Checking KosherTech Settings…", Toast.LENGTH_LONG).show()
+        }
         findViewById<View>(R.id.updateBanner).visibility = View.GONE
         findViewById<TextView>(R.id.versionLine).text = "Version " + installedVersionName() + "  ·  You're up to date ✓"
         findViewById<TextView>(R.id.updateIcon).text = "✓"

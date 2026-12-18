@@ -83,6 +83,9 @@ object SelfUpdater {
                 val o = JSONObject(get(SETTINGS_VERSION))
                 val code = o.optLong("versionCode", 0); val url = o.optString("url", "")
                 if (code > installedCode(app, SETTINGS_PKG) && url.isNotBlank() && mayTry(app, "settings", code)) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        android.widget.Toast.makeText(app, "Updating KosherTech Settings…", android.widget.Toast.LENGTH_SHORT).show()
+                    }
                     install(app, download(app, url, "settings-update.apk"), SETTINGS_PKG)
                 }
             } catch (e: Exception) {}
