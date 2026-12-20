@@ -1,0 +1,15 @@
+name: Check Google OTA tools download
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Google's official otatools from ci.android.com
+        run: |
+          B=https://ci.android.com/builds/submitted/13281750/aosp_cf_x86_64_phone-trunk_staging-userdebug/latest
+          echo "== otatools"; curl -sIL "$B/raw/otatools.zip" | grep -iE "^HTTP|^location|content-type|content-length" | head -8
+          curl -sL "$B/raw/otatools.zip" -o o.zip; ls -la o.zip; file o.zip
+          if unzip -l o.zip >/dev/null 2>&1; then
+            unzip -l o.zip | grep -E "bin/(delta_generator|brillo_update_payload|ota_from_target_files)$"
+            mkdir t; cd t; unzip -q ../o.zip; ./bin/delta_generator --help 2>&1 | head -3
+          fi
