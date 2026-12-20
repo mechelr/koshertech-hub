@@ -33,7 +33,8 @@ object SelfUpdater {
     } catch (e: Exception) { -1L }
 
     fun canInstall(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < 26 || DeviceOwner.isOwner(ctx) || ctx.packageManager.canRequestPackageInstalls()
+        Build.VERSION.SDK_INT < 26 || DeviceOwner.isOwner(ctx) ||
+            ctx.checkSelfPermission("android.permission.INSTALL_PACKAGES") == android.content.pm.PackageManager.PERMISSION_GRANTED || ctx.packageManager.canRequestPackageInstalls()
 
     private fun get(url: String): String {
         val c = URL(url + (if (url.contains("?")) "&" else "?") + "t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection

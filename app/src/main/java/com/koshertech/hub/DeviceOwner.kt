@@ -29,7 +29,7 @@ object DeviceOwner {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("ktowner", Context.MODE_PRIVATE)
     fun maintenanceUntil(ctx: Context) = prefs(ctx).getLong("maint_until", 0)
-    fun inMaintenance(ctx: Context) = System.currentTimeMillis() < maintenanceUntil(ctx)
+    fun inMaintenance(ctx: Context) = System.currentTimeMillis() < maintenanceUntil(ctx) || OsMode.removed(ctx)
 
     /** Turn protection on (safe to call often). */
     fun apply(ctx: Context) {

@@ -846,8 +846,10 @@ class MainActivity : AppCompatActivity() {
         when {
             c.optBoolean("remove", false) -> {
                 if (DeviceOwner.isOwner(this)) DeviceOwner.release(this)
+                if (OsMode.isSystemBuilt(this) && !OsMode.removed(this)) OsMode.setRemoved(this, true)
                 GuardService.setRequired(this, false)
             }
+            OsMode.removed(this) -> OsMode.setRemoved(this, false)   // dashboard turned protection back on
             left > 0 -> DeviceOwner.pauseFor(this, left)
             DeviceOwner.inMaintenance(this) -> DeviceOwner.endPause(this)
         }

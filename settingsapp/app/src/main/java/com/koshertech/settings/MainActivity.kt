@@ -30,18 +30,21 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        findViewById<View>(R.id.tileWifi).setOnClickListener { openWifi() }
-        findViewById<View>(R.id.tileBluetooth).setOnClickListener { open(Settings.ACTION_BLUETOOTH_SETTINGS) }
-        findViewById<View>(R.id.tileMobile).setOnClickListener { openMobile() }
-        findViewById<View>(R.id.tileApn).setOnClickListener { openApn() }
-        findViewById<View>(R.id.tileDisplay).setOnClickListener { showDisplayDialog() }
-        findViewById<View>(R.id.tileSound).setOnClickListener { openVolume() }
+        // On KosherTech OS every page is our own (Android's Settings is never opened).
+        val own = isSystemApp()
+        findViewById<View>(R.id.tileWifi).setOnClickListener { if (own) Pages.wifi(this) else openWifi() }
+        findViewById<View>(R.id.tileBluetooth).setOnClickListener { if (own) Pages.bluetooth(this) else open(Settings.ACTION_BLUETOOTH_SETTINGS) }
+        findViewById<View>(R.id.tileMobile).setOnClickListener { if (own) Pages.mobile(this) else openMobile() }
+        findViewById<View>(R.id.tileApn).setOnClickListener { if (own) Pages.apn(this) else openApn() }
+        findViewById<View>(R.id.tileDisplay).setOnClickListener { if (own) Pages.display(this) else showDisplayDialog() }
+        findViewById<View>(R.id.tileSound).setOnClickListener { if (own) Pages.sounds(this) else openVolume() }
         findViewById<View>(R.id.tileSecurity).setOnClickListener { openScreenLock() }
         findViewById<View>(R.id.tileFlash).setOnClickListener { toggleFlash() }
         findViewById<View>(R.id.tileRotate).setOnClickListener { toggleRotate() }
         findViewById<View>(R.id.tileLed).setOnClickListener { openLed() }
-        findViewById<View>(R.id.tileBattery).setOnClickListener { openBattery() }
-        findViewById<View>(R.id.tileKeyboard).setOnClickListener { openKeyboardLanguages() }
+        findViewById<View>(R.id.tileBattery).setOnClickListener { if (own) Pages.battery(this) else openBattery() }
+        findViewById<View>(R.id.tileKeyboard).setOnClickListener { if (own) Pages.keyboard(this) else openKeyboardLanguages() }
+        if (own) addGeneralRows()
         findViewById<View>(R.id.tileParental).setOnClickListener { openHub("parental") }
         setupSearch()
         findViewById<View>(R.id.tileWallpaper).setOnClickListener { openHub("wallpaper") }
@@ -51,6 +54,23 @@ class MainActivity : AppCompatActivity() {
         paintRotate()
 
         findViewById<TextView>(R.id.deviceModel).text = Build.MANUFACTURER + " " + Build.MODEL
+    }
+
+    private fun isSystemApp() = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+
+    /** General: Date & Time and About (KosherTech OS). */
+    private fun addGeneralRows() {
+        val list = findViewById<LinearLayout>(R.id.settingsList)
+        val g = Ui.group(this, list, 28)
+        Ui.row(this, g, R.drawable.ic_s_globe, 0xFF007AFF.toInt(), "Date & Time") { Pages.dateTime(this) }.tag = "row:date time clock"
+        Ui.row(this, g, R.drawable.ic_s_shield, 0xFF8E8E93.toInt(), "About", last = true) { Pages.about(this) }.tag = "row:about version storage"
+        g.tag = "group"
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == Pages.REQ_RINGTONE) { Pages.onResult?.invoke(resultCode, data); Pages.onResult = null }
     }
 
     /** Search: shows only the rows whose name matches (like iPhone Settings). */

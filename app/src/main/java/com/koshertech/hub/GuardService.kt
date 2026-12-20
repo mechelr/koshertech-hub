@@ -44,7 +44,8 @@ class GuardService : AccessibilityService() {
             "com.google.android.packageinstaller", "com.android.packageinstaller",
             "com.android.bluetooth", "com.android.emergency",
             "com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver",
-            "com.android.stk", "com.android.simappdialog"
+            "com.android.stk", "com.android.simappdialog",
+            "com.android.soundpicker", "com.android.providers.media.module", "com.google.android.providers.media.module"
         )
         /** Phone-call screens: allowed only while a call is ringing or going on. */
         val CALL_APPS = setOf("com.android.server.telecom", "com.android.phone", "com.android.incallui",
@@ -81,6 +82,7 @@ class GuardService : AccessibilityService() {
         fun allowSettingsFor(ctx: Context, minutes: Int) =
             prefs(ctx).edit().putLong("settings_pass_until", System.currentTimeMillis() + minutes * 60_000L).apply()
         /** The Hub opened one app's page in the Play Store: allow the store for a few minutes. */
+        val STORE_PKGS = setOf("com.android.vending", "com.google.android.gms", "com.google.android.gsf.login")
         fun allowStoreFor(ctx: Context, minutes: Int) =
             prefs(ctx).edit().putLong("store_pass_until", System.currentTimeMillis() + minutes * 60_000L).apply()
         fun storePass(ctx: Context) = System.currentTimeMillis() < prefs(ctx).getLong("store_pass_until", 0)
@@ -100,6 +102,7 @@ class GuardService : AccessibilityService() {
         refreshKeyboards()
         try { prepareOverlay() } catch (e: Exception) {}   // ready and waiting, so blocking is instant
         try { prepareTopStrip() } catch (e: Exception) {}  // pull down from the top -> KosherTech panel
+        OsMode.enforce(this)
     }
 
     private fun refreshKeyboards() {
@@ -117,13 +120,13 @@ class GuardService : AccessibilityService() {
 
     private fun approvedApps(): Set<String> {
         val now = System.currentTimeMillis()
-        if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return if (storePass(this)) approvedCache + "com.android.vending" else approvedCache
+        if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return if (storePass(this)) approvedCache + STORE_PKGS else approvedCache
         approvedAt = now
         val s = HashSet<String>()
         s.add(packageName); s.add(SETTINGS_APP)
         for (e in ParentalRules.apps(this)) if (!e.pkg.startsWith("http")) s.add(e.pkg)
         approvedCache = s
-        return if (storePass(this)) s + "com.android.vending" else s
+        return if (storePass(this)) s + STORE_PKGS else s
     }
 
     // ===== Early warning =====
