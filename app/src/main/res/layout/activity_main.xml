@@ -176,7 +176,7 @@
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                         android:background="@drawable/ios_white_group" android:layout_marginTop="24dp" android:paddingTop="4dp" android:paddingBottom="4dp"
                         android:clipToOutline="true">
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             >
@@ -189,13 +189,13 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bedtime"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:id="@+id/bedtimeSub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="9:00 PM – 7:00 AM"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <androidx.appcompat.widget.SwitchCompat android:id="@+id/swBedtime" android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"/>
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="0.6dp" android:layout_marginStart="62dp" android:background="#D1D1D6"/>
-                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             >
@@ -208,7 +208,7 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Block New Installs"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kids must request apps"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <androidx.appcompat.widget.SwitchCompat android:id="@+id/swInstalls" android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"/>
@@ -218,7 +218,7 @@
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                         android:background="@drawable/ios_white_group" android:layout_marginTop="24dp" android:paddingTop="4dp" android:paddingBottom="4dp"
                         android:clipToOutline="true">
-                        <LinearLayout android:id="@+id/tileAppHours" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileAppHours" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -231,13 +231,13 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App Hours"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="When each app can be used"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›"
                                 android:textColor="#C4C4C7" android:textSize="24sp" android:layout_marginStart="6dp"/>
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="0.6dp" android:layout_marginStart="62dp" android:background="#D1D1D6"/>
-                        <LinearLayout android:id="@+id/tileAppLock" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileAppLock" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -250,7 +250,7 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App Lock"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ask for the PIN to open apps"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›"
                                 android:textColor="#C4C4C7" android:textSize="24sp" android:layout_marginStart="6dp"/>
@@ -260,7 +260,7 @@
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                         android:background="@drawable/ios_white_group" android:layout_marginTop="24dp" android:paddingTop="4dp" android:paddingBottom="4dp"
                         android:clipToOutline="true">
-                        <LinearLayout android:id="@+id/tileRequests" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileRequests" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -279,7 +279,7 @@
                                 android:textColor="#C4C4C7" android:textSize="24sp" android:layout_marginStart="6dp"/>
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="0.6dp" android:layout_marginStart="62dp" android:background="#D1D1D6"/>
-                        <LinearLayout android:id="@+id/tileChangePin" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileChangePin" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -297,13 +297,11 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="A PIN is needed to change these settings."
-                        android:textColor="#8E8E93" android:textSize="13sp" android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginTop="7dp"/>
 
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
                         android:background="@drawable/ios_white_group" android:layout_marginTop="24dp" android:paddingTop="4dp" android:paddingBottom="4dp"
                         android:clipToOutline="true">
-                        <LinearLayout android:id="@+id/tileProtect" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileProtect" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -316,7 +314,7 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Phone Protection"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:id="@+id/protectSub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Not set up"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <TextView android:id="@+id/protectBadge" android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="Off" android:textColor="#8E8E93" android:textSize="17sp"/>
@@ -324,7 +322,7 @@
                                 android:textColor="#C4C4C7" android:textSize="24sp" android:layout_marginStart="6dp"/>
                         </LinearLayout>
                         <View android:layout_width="match_parent" android:layout_height="0.6dp" android:layout_marginStart="62dp" android:background="#D1D1D6"/>
-                        <LinearLayout android:id="@+id/tileGuard" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+                        <LinearLayout android:id="@+id/tileGuard" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp"
                             android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/ios_row"
                             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="9dp" android:paddingBottom="9dp"
                             android:clickable="true" android:focusable="true">
@@ -337,7 +335,7 @@
                                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="KosherTech Guard"
                                     android:textColor="#000000" android:textSize="17sp" android:maxLines="1"/>
                                 <TextView android:id="@+id/guardSub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Off — tap to turn on"
-                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2"/>
+                                    android:textColor="#8E8E93" android:textSize="13sp" android:maxLines="2" android:visibility="gone"/>
                             </LinearLayout>
                             <TextView android:id="@+id/guardBadge" android:layout_width="wrap_content" android:layout_height="wrap_content"
                                 android:text="Off" android:textColor="#8E8E93" android:textSize="17sp"/>
