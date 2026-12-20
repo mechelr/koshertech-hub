@@ -121,7 +121,10 @@ jobs:
             LineageSetupWizard SetupWizard SetupWizardPrebuilt GoogleSetupWizard Wellbeing WellbeingPrebuilt Velvet
             YouTube Gmail2 Maps Drive Videos AndroidAutoStub AndroidAutoStubPrebuilt Gemini Files FilesPrebuilt
             Email Exchange2 PhotoTable LiveWallpapersPicker ThemePicker WallpaperPicker2 QuickSearchBox BasicDreams
-            FMRadio Jelly2 Profiles"
+            FMRadio Jelly2 Profiles EasterEgg HTMLViewer ApertureLensLauncher Backgrounds Camelot MarkupGoogle_v2
+            ThemesStub GoogleRestore GooglePartnerSetup DeviceAsWebcam DynamicSystemInstallationService Tag
+            QuickAccessWallet AccessibilityMenu AvatarPicker PrivateSpace PrebuiltExchange3Google SettingsIntelligence
+            talkback"
           for name in $REMOVE; do
             for d in app priv-app product/app product/priv-app system_ext/app system_ext/priv-app; do
               if [ -d "$R/$d/$name" ]; then echo "Removing $d/$name"; sudo rm -rf "$R/$d/$name"; fi
@@ -141,7 +144,7 @@ jobs:
           ro.setupwizard.mode=DISABLED
           PROPS
           sudo sed -i 's/^ *\(ro\.koshertech\|ro\.adb\|ro\.secure\|ro\.debuggable\|persist\.sys\.usb\|fw\.\|ro\.setupwizard\|# KosherTech\)/\1/' "$R/build.prop"
-          tail -12 "$R/build.prop"
+          sudo tail -12 "$R/build.prop"
 
           # ---------- Android's Settings app: only keep the pieces the phone itself needs ----------
           # (start-up screen, Bluetooth pairing pop-up, PIN screens). Every other page is taken out.
