@@ -111,14 +111,20 @@ jobs:
           sudo setfattr -n security.selinux -v "$LABEL" "$R/etc/permissions/$X"
 
           # Remove the web browser (Jelly) wherever it lives
-          for d in $(sudo find mnt -maxdepth 4 -type d \( -name Jelly -o -name Browser2 -o -name Chrome -o -name WebViewShell \) 2>/dev/null); do
+          for d in $(sudo find mnt -maxdepth 4 -type d \( -name Jelly -o -name Trebuchet -o -name TrebuchetQuickStep -o -name Browser2 -o -name Chrome -o -name WebViewShell \) 2>/dev/null); do
             echo "Removing $d"; sudo rm -rf "$d"
           done
 
           # Mark the build
           echo "ro.koshertech.os=1" | sudo tee -a "$R/build.prop" > /dev/null
 
-          sudo find "$R/priv-app" -maxdepth 1 -name "KosherTech*" -exec ls -laZ {} \; || true
+          echo "== Labels (ours vs. a built-in app)"
+          REF=$(sudo find "$R/priv-app" -maxdepth 1 -mindepth 1 -type d ! -name "KosherTech*" | head -1)
+          sudo getfattr -n security.selinux "$REF" "$R/priv-app/KosherTechHub/KosherTechHub.apk" "$R/priv-app/KosherTechSettings/KosherTechSettings.apk" "$R/etc/permissions/privapp-permissions-koshertech.xml"
+          for f in "$R/priv-app/KosherTechHub/KosherTechHub.apk" "$R/priv-app/KosherTechSettings/KosherTechSettings.apk"; do
+            sudo getfattr --only-values -n security.selinux "$f" | grep -q system_file
+          done
+          echo "== Home apps left:"; sudo grep -rl "android.intent.category.HOME" "$R/priv-app" "$R/product/priv-app" 2>/dev/null | head || true
           sync
           sudo umount mnt
           sudo e2fsck -fy system.img || true
