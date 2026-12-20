@@ -50,14 +50,12 @@ jobs:
       - name: Download LineageOS GSI (with Google, ext4)
         run: |
           cd work
-          curl -fsSL -H "Authorization: Bearer ${{ github.token }}" \
-            "https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases?per_page=30" > rel.json
-          jq -r '.[] | .tag_name as $t | .assets[] | "\($t)  \(.name)  \(.size)"' rel.json | head -60
-          URL=$(jq -r '[.[] | .assets[] | select((.name|ascii_downcase) as $n
-                 | ($n|test("gapps")) and ($n|test("erofs")|not)
-                 and ($n|test("vndklite|slim|go")|not) and ($n|test("\\.(7z|xz|zip)$")))][0].browser_download_url' rel.json)
+          # Newest known good base; if a newer GAPPS ext4 build is listed, use that instead.
+          URL="https://github.com/MisterZtr/LineageOS_gsi/releases/download/v2026.05.24-lineage23.2/LineageOS-23.2-20260524-GAPPS-EXT4-GSI.7z"
+          NEW=$(curl -sSL "https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases?per_page=10" \
+            | jq -r '[.[]?|.assets[]?|select(.name|test("GAPPS-EXT4-GSI\\.7z$"))][0].browser_download_url' 2>/dev/null || true)
+          case "$NEW" in https://*) URL="$NEW";; esac
           echo "Base: $URL"; echo "$URL" > base.txt
-          [ -n "$URL" ] && [ "$URL" != "null" ]
           curl -fL --retry 3 -o gsi.7z "$URL"
           case "$URL" in
             *.xz) mv gsi.7z gsi.img.xz; xz -d -T0 gsi.img.xz ;;
