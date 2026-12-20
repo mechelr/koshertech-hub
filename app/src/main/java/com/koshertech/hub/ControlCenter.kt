@@ -275,14 +275,13 @@ object ControlCenter {
         fun dp(v: Float) = (v * d).toInt()
         fun card() = GradientDrawable().apply { cornerRadius = dp(22f).toFloat(); setColor(0x40FFFFFF); setStroke(1, GLASS_LINE) }
         val head = LinearLayout(a); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
-        val ht = TextView(a); ht.text = "Notifications"; ht.textSize = 20f; ht.setTextColor(Color.WHITE); ht.setTypeface(ht.typeface, Typeface.BOLD)
-        head.addView(ht, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(View(a), LinearLayout.LayoutParams(0, 1, 1f))
         val list = LinearLayout(a); list.orientation = LinearLayout.VERTICAL
         val clear = TextView(a); clear.text = "Clear"; clear.textSize = 15f; clear.setTextColor(0xCCFFFFFF.toInt())
         clear.setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
         clear.background = GradientDrawable().apply { cornerRadius = dp(16f).toFloat(); setColor(0x33FFFFFF) }
         head.addView(clear)
-        col.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(28f); it.bottomMargin = dp(10f) })
+        col.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(20f); it.bottomMargin = dp(8f) })
         col.addView(list)
         val pm = a.packageManager
         fun msg(t: String) {
@@ -332,14 +331,43 @@ object ControlCenter {
                     if ((n.flags and android.app.Notification.FLAG_AUTO_CANCEL) != 0) NotifyService.dismiss(s.key)
                     dlg.dismiss()
                 }
-                row.setOnLongClickListener { if (s.isClearable) { NotifyService.dismiss(s.key); row.postDelayed({ paint() }, 250) }; true }
+                swipeToClear(row, s.isClearable) { NotifyService.dismiss(s.key); row.postDelayed({ paint() }, 200) }
                 list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = dp(8f) })
             }
-            val hint = TextView(a); hint.text = "Touch and hold a notification to clear it"; hint.textSize = 12f
-            hint.setTextColor(0x80FFFFFF.toInt()); hint.gravity = Gravity.CENTER; hint.setPadding(0, dp(4f), 0, 0); list.addView(hint)
         }
         clear.setOnClickListener { NotifyService.clearAll(); clear.postDelayed({ paint() }, 300) }
         paint()
+    }
+
+    /** Swipe a card sideways to clear it (like iPhone); a tap still opens it. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun swipeToClear(v: View, clearable: Boolean, onClear: () -> Unit) {
+        val slop = android.view.ViewConfiguration.get(v.context).scaledTouchSlop
+        var x0 = 0f; var y0 = 0f; var dragging = false
+        v.setOnTouchListener { view, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; dragging = false; view.isPressed = true }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = e.rawX - x0; val dy = e.rawY - y0
+                    if (!dragging && clearable && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
+                        dragging = true; view.isPressed = false; view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    if (!dragging && Math.abs(dy) > slop) view.isPressed = false
+                    if (dragging) { view.translationX = dx; view.alpha = 1f - Math.min(1f, Math.abs(dx) / view.width) * 0.8f }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val dx = e.rawX - x0; val dy = e.rawY - y0
+                    view.isPressed = false
+                    if (dragging) {
+                        if (Math.abs(dx) > view.width * 0.3f) {
+                            view.animate().translationX(if (dx > 0) view.width.toFloat() else -view.width.toFloat()).alpha(0f)
+                                .setDuration(160).withEndAction { onClear() }.start()
+                        } else view.animate().translationX(0f).alpha(1f).setDuration(160).start()
+                    } else if (e.actionMasked == MotionEvent.ACTION_UP && Math.abs(dx) < slop && Math.abs(dy) < slop) view.performClick()
+                }
+            }
+            true
+        }
     }
 
     private fun dndOn(nm: NotificationManager) = try { nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL } catch (e: Exception) { false }
