@@ -1,37 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@drawable/bg_root">
+    android:orientation="vertical" android:background="#FFFFFF">
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
-        <TextView android:fontFamily="@font/inter_black" android:letterSpacing="-0.02" android:id="@+id/backBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="‹" android:textColor="@color/white" android:textSize="26sp" android:paddingEnd="12dp" android:clickable="true" android:focusable="true"/>
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-            <TextView android:fontFamily="@font/inter_extrabold" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="💬  Live Chat" android:textColor="@color/white" android:textStyle="bold" android:textSize="18sp"/>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="KosherTech Support · usually replies fast" android:textColor="@color/muted" android:textSize="11sp"/>
+    <!-- top bar: back · avatar + name (like Messages) -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="#F7F7F7" android:paddingTop="8dp" android:paddingBottom="8dp">
+        <TextView android:id="@+id/backBtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="start|center_vertical" android:text="‹" android:textColor="#007AFF" android:textSize="34sp"
+            android:paddingStart="14dp" android:paddingEnd="18dp" android:clickable="true" android:focusable="true"/>
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center"
+            android:orientation="vertical" android:gravity="center_horizontal">
+            <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/chat_avatar">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
+                    android:src="@drawable/ic_x_shield" app:tint="#FFFFFF" android:contentDescription="@null"/>
+            </FrameLayout>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp"
+                android:text="KosherTech Support ›" android:textColor="#000000" android:textSize="12sp"/>
         </LinearLayout>
-    </LinearLayout>
-
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line"/>
+    </FrameLayout>
+    <View android:layout_width="match_parent" android:layout_height="0.6dp" android:background="#D1D1D6"/>
 
     <ScrollView android:id="@+id/chatScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:padding="14dp">
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:clipToPadding="false" android:scrollbars="none">
         <LinearLayout android:id="@+id/chatMessages" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical"/>
+            android:orientation="vertical" android:paddingTop="8dp" android:paddingBottom="12dp">
+            <TextView android:id="@+id/chatDay" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:text="" android:textColor="#8E8E93" android:textSize="12sp" android:layout_marginBottom="6dp"/>
+        </LinearLayout>
     </ScrollView>
 
+    <!-- input bar -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp" android:background="@color/card">
-        <EditText android:id="@+id/chatInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:hint="Type a message…" android:textColorHint="@color/muted" android:textColor="@color/white"
-            android:background="@drawable/bg_search" android:padding="12dp" android:maxLines="4" android:inputType="textMultiLine|textCapSentences"
-            android:importantForAutofill="no"/>
-        <TextView android:id="@+id/chatSend" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="Send" android:textColor="#1E1B4B" android:textStyle="bold" android:textSize="14sp"
-            android:paddingHorizontal="18dp" android:paddingVertical="12dp" android:background="@drawable/bg_request"
-            android:layout_marginStart="9dp" android:clickable="true" android:focusable="true"/>
+        android:orientation="horizontal" android:gravity="bottom" android:paddingStart="12dp" android:paddingEnd="10dp"
+        android:paddingTop="8dp" android:paddingBottom="10dp" android:background="#FFFFFF">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="horizontal" android:gravity="center_vertical" android:background="@drawable/chat_field"
+            android:paddingStart="14dp" android:paddingEnd="4dp" android:minHeight="38dp">
+            <EditText android:id="@+id/chatInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:hint="Message" android:textColorHint="#A0A0A5" android:textColor="#000000" android:textSize="17sp"
+                android:background="@null" android:paddingTop="7dp" android:paddingBottom="7dp" android:maxLines="5"
+                android:inputType="textMultiLine|textCapSentences" android:importantForAutofill="no"/>
+            <TextView android:id="@+id/chatSend" android:layout_width="30dp" android:layout_height="30dp"
+                android:layout_marginStart="6dp" android:gravity="center" android:text="↑" android:textColor="#FFFFFF"
+                android:textSize="18sp" android:textStyle="bold" android:background="@drawable/chat_send"
+                android:clickable="true" android:focusable="true"/>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

@@ -49,6 +49,11 @@ class ChatActivity : AppCompatActivity() {
             prefsChat.edit().putString("chatId", it).apply()
         }
 
+        window.statusBarColor = 0xFFF7F7F7.toInt()
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        findViewById<TextView>(R.id.chatDay).text = "Today " + java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date())
+        lastOutgoing = false
         addBubble("Hi! 👋  How can KosherTech help you today?", false)
         findViewById<TextView>(R.id.chatSend).setOnClickListener { send() }
     }
@@ -75,7 +80,7 @@ class ChatActivity : AppCompatActivity() {
             autoReplied = true
             ticketNo = newTicketNo()
             handler.postDelayed({
-                val typing = addBubble("✍️  typing…", false)
+                val typing = addBubble("•••", false)
                 handler.postDelayed({
                     removeBubble(typing)
                     addBubble(
@@ -136,47 +141,37 @@ class ChatActivity : AppCompatActivity() {
         (v.parent as? ViewGroup)?.removeView(v)
     }
 
+    private var lastOutgoing = true
+    private var delivered: TextView? = null
+
+    /** iMessage-style bubbles: blue on the right for you, gray on the left for KosherTech. */
     private fun addBubble(text: String, outgoing: Boolean): View {
         val container = findViewById<LinearLayout>(R.id.chatMessages)
-
-        // Wrapper so an incoming (support) message can carry a profile header above it.
-        val wrap = LinearLayout(this)
-        wrap.orientation = LinearLayout.VERTICAL
+        val wrap = LinearLayout(this); wrap.orientation = LinearLayout.VERTICAL
         wrap.gravity = if (outgoing) Gravity.END else Gravity.START
         val wlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        wlp.topMargin = dp(8)
-        wlp.leftMargin = if (outgoing) dp(50) else 0
-        wlp.rightMargin = if (outgoing) 0 else dp(50)
+        wlp.topMargin = if (outgoing == lastOutgoing) dp(2) else dp(10)
+        wlp.leftMargin = if (outgoing) dp(60) else 0
+        wlp.rightMargin = if (outgoing) 0 else dp(60)
         wrap.layoutParams = wlp
-
-        if (!outgoing) {
-            val header = LinearLayout(this); header.orientation = LinearLayout.HORIZONTAL; header.gravity = Gravity.CENTER_VERTICAL
-            val avatar = ImageView(this)
-            avatar.setImageResource(R.drawable.ic_logo)
-            val alp = LinearLayout.LayoutParams(dp(22), dp(22)); alp.rightMargin = dp(6); avatar.layoutParams = alp
-            val nm = TextView(this)
-            nm.text = "KosherTech Employee"
-            nm.setTextColor(0xFF7C3AED.toInt()); nm.textSize = 11f; nm.setTypeface(nm.typeface, Typeface.BOLD)
-            header.addView(avatar); header.addView(nm)
-            val hlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT); hlp.bottomMargin = dp(3)
-            header.layoutParams = hlp
-            wrap.addView(header)
-        }
+        lastOutgoing = outgoing
 
         val bubble = TextView(this)
-        bubble.text = text
-        bubble.textSize = 14f
-        bubble.setPadding(dp(13), dp(10), dp(13), dp(10))
-        if (outgoing) {
-            bubble.setBackgroundResource(R.drawable.bg_bubble_out)
-            bubble.setTextColor(0xFF1E1B4B.toInt())
-        } else {
-            bubble.setBackgroundResource(R.drawable.bg_bubble_in)
-            bubble.setTextColor(0xFF1E1B4B.toInt())
+        bubble.text = text; bubble.textSize = 17f
+        bubble.setPadding(dp(13), dp(8), dp(13), dp(9))
+        bubble.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(if (outgoing) 0xFF007AFF.toInt() else 0xFFE9E9EB.toInt()); cornerRadius = dp(19).toFloat()
         }
-        bubble.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        wrap.addView(bubble)
+        bubble.setTextColor(if (outgoing) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
+        bubble.setLinkTextColor(if (outgoing) 0xFFFFFFFF.toInt() else 0xFF007AFF.toInt())
+        wrap.addView(bubble, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
+        // "Delivered" under your latest message, like Messages.
+        delivered?.let { (it.parent as? ViewGroup)?.removeView(it) }; delivered = null
+        if (outgoing) {
+            val d = TextView(this); d.text = "Delivered"; d.textSize = 11f; d.setTextColor(0xFF8E8E93.toInt()); d.setPadding(0, dp(2), dp(4), 0)
+            wrap.addView(d); delivered = d
+        }
         container.addView(wrap)
         val scroll = findViewById<ScrollView>(R.id.chatScroll)
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }

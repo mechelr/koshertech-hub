@@ -1588,15 +1588,21 @@ class MainActivity : AppCompatActivity() {
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun showHelp() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_help, null)
-        val dialog = customDialog(view)
-        view.findViewById<View>(R.id.closeX).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.primaryBtn).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.helpChat).setOnClickListener {
-            dialog.dismiss()
-            startActivity(Intent(this, ChatActivity::class.java))
-        }
-        dialog.show()
+        IosUi.sheet(this, "Help & Support", "Done", { it.dismiss() }) { col, dlg ->
+            IosUi.hero(this, col, R.drawable.ic_x_help, 0xFF007AFF.toInt(), "We're here to help", "Reach KosherTech any time.")
+            val g = IosUi.group(this, col)
+            IosUi.row(this, g, R.drawable.ic_x_chat, 0xFF34C759.toInt(), "Live Chat", sub = "Usually replies fast") {
+                dlg.dismiss(); startActivity(Intent(this, ChatActivity::class.java))
+            }
+            fun copy(label: String, v: String) {
+                try { (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                    .setPrimaryClip(android.content.ClipData.newPlainText(label, v)); Toast.makeText(this, "$label copied", Toast.LENGTH_SHORT).show() } catch (e: Exception) {}
+            }
+            IosUi.row(this, g, R.drawable.ic_x_pin, 0xFF34C759.toInt(), "Call Us", "(000) 000-0000") { copy("Phone number", "(000) 000-0000") }
+            IosUi.row(this, g, R.drawable.ic_x_chat, 0xFF25D366.toInt(), "WhatsApp", "(000) 000-0000") { copy("WhatsApp number", "(000) 000-0000") }
+            IosUi.row(this, g, R.drawable.ic_x_help, 0xFF007AFF.toInt(), "Email", "support@koshertech.com", last = true) { copy("Email", "support@koshertech.com") }
+            IosUi.footer(this, col, "Your KosherTech ID: " + ktId().chunked(4).joinToString(" ") + " — have it ready when you call.")
+        }.show()
     }
 
     // Installed -> open it. NOT installed -> ask KosherTech to add it.
@@ -1683,72 +1689,68 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLoopholeDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_loophole, null)
-        val dialog = customDialog(view)
-        view.findViewById<View>(R.id.closeX).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.primaryBtn).setOnClickListener {
-            val desc = view.findViewById<EditText>(R.id.loopDesc).text.toString()
-            sendToInbox("Loophole report", desc)
-            dialog.dismiss()
-        }
-        dialog.show()
+        var desc: EditText? = null
+        IosUi.sheet(this, "Report a Loophole", "Send", { d ->
+            val t = desc?.text?.toString()?.trim() ?: ""
+            if (t.isEmpty()) { Toast.makeText(this, "Please describe what you found", Toast.LENGTH_SHORT).show() }
+            else { sendToInbox("Loophole report", t); d.dismiss() }
+        }) { col, _ ->
+            IosUi.hero(this, col, R.drawable.ic_x_flag, 0xFFFF3B30.toInt(), "Found a way around the filter?", "Tell us so we can close it. Thank you for helping keep KosherTech safe.")
+            IosUi.header(this, col, "What happened")
+            desc = IosUi.field(this, IosUi.group(this, col, 0), "Describe the loophole…", lines = 6, last = true)
+            IosUi.footer(this, col, "Include the app and the steps, if you can.")
+        }.show()
     }
 
     private fun showRateDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_rate, null)
-        val dialog = customDialog(view)
-        view.findViewById<View>(R.id.closeX).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.primaryBtn).setOnClickListener {
-            val bar = view.findViewById<RatingBar>(R.id.ratingBar)
-            val comment = view.findViewById<EditText>(R.id.rateComment).text.toString()
-            sendToInbox("Rating", bar.rating.toInt().toString() + " stars — " + comment)
-            dialog.dismiss()
-        }
-        dialog.show()
+        var stars = 0
+        var comment: EditText? = null
+        IosUi.sheet(this, "Rate KosherTech", "Send", { d ->
+            if (stars == 0) Toast.makeText(this, "Tap a star to rate", Toast.LENGTH_SHORT).show()
+            else { sendToInbox("Rating", "$stars stars — " + (comment?.text?.toString() ?: "")); d.dismiss() }
+        }) { col, _ ->
+            IosUi.hero(this, col, R.drawable.ic_x_star, 0xFFFFCC00.toInt(), "Enjoying KosherTech?", "Tap a star to rate it.")
+            val row = LinearLayout(this); row.orientation = LinearLayout.HORIZONTAL; row.gravity = Gravity.CENTER
+            val views = mutableListOf<TextView>()
+            fun paint() { for ((i, v) in views.withIndex()) v.setTextColor(if (i < stars) 0xFFFF9500.toInt() else 0xFFD1D1D6.toInt()) }
+            for (i in 1..5) {
+                val s = TextView(this); s.text = "★"; s.textSize = 42f; s.setPadding(dp(6), 0, dp(6), 0)
+                s.setOnClickListener { stars = i; paint() }; views.add(s); row.addView(s)
+            }
+            paint()
+            col.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(18) })
+            IosUi.header(this, col, "Comments")
+            comment = IosUi.field(this, IosUi.group(this, col, 0), "Anything to add? (optional)", lines = 4, last = true)
+        }.show()
     }
 
     private fun showBuyPlanDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_buyplan, null)
-        val dialog = customDialog(view)
-        view.findViewById<View>(R.id.closeX).setOnClickListener { dialog.dismiss() }
-
-        val container = view.findViewById<ViewGroup>(R.id.planContainer)
-        val inflater = LayoutInflater.from(this)
-        for (plan in plans) {
-            val card = inflater.inflate(R.layout.item_plan, container, false)
-            card.findViewById<TextView>(R.id.planName).text = plan.name
-            card.findViewById<TextView>(R.id.planName).setTextColor(plan.accent)
-            card.findViewById<TextView>(R.id.planPrice).text = plan.price
-            card.findViewById<TextView>(R.id.planPeriod).text = plan.period
-            card.findViewById<TextView>(R.id.planFeatures).text = plan.features
-            card.findViewById<TextView>(R.id.planCta).setTextColor(plan.accent)
-            if (plan.popular) {
-                card.findViewById<TextView>(R.id.planBadge).visibility = View.VISIBLE
+        IosUi.sheet(this, "Choose a Plan", null, null) { col, dlg ->
+            IosUi.hero(this, col, R.drawable.ic_x_star, 0xFFFF9500.toInt(), "KosherTech Plans", "Pick the plan that fits your family.")
+            val g = IosUi.group(this, col)
+            for ((i, plan) in plans.withIndex()) {
+                IosUi.row(this, g, R.drawable.ic_x_shield, plan.accent, plan.name + if (plan.popular) "  ·  Most Popular" else "",
+                    plan.price + plan.period, sub = plan.features, last = i == plans.size - 1) {
+                    dlg.dismiss(); showPaymentDialog(plan.name + " — " + plan.price + plan.period)
+                }
             }
-            // colored border to match the plan's accent
-            val bg = card.findViewById<View>(R.id.planCard).background.mutate() as GradientDrawable
-            bg.setStroke(if (plan.popular) 3 else 2, plan.accent)
-
-            card.setOnClickListener {
-                dialog.dismiss()
-                showPaymentDialog(plan.name + " — " + plan.price + plan.period)
-            }
-            container.addView(card)
-        }
-        dialog.show()
+            IosUi.footer(this, col, "You can change or cancel your plan any time.")
+        }.show()
     }
 
     // Demo card entry. Submit just shows a confirmation — no real payment happens.
     private fun showPaymentDialog(plan: String?) {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_payment, null)
-        val dialog = customDialog(view)
-        if (plan != null) view.findViewById<TextView>(R.id.payTitle).text = plan
-        view.findViewById<View>(R.id.closeX).setOnClickListener { dialog.dismiss() }
-        view.findViewById<TextView>(R.id.primaryBtn).setOnClickListener {
-            Toast.makeText(this, "Payment submitted ✓  Thank you!", Toast.LENGTH_LONG).show()
-            dialog.dismiss()
-        }
-        dialog.show()
+        IosUi.sheet(this, "Payment", "Submit", { d ->
+            Toast.makeText(this, "Payment submitted ✓  Thank you!", Toast.LENGTH_LONG).show(); d.dismiss()
+        }) { col, _ ->
+            IosUi.hero(this, col, R.drawable.ic_x_card, 0xFF30B0C7.toInt(), plan ?: "Update Payment", "Enter your card details.")
+            IosUi.header(this, col, "Card")
+            val g = IosUi.group(this, col, 0)
+            IosUi.field(this, g, "Name on card", android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+            IosUi.field(this, g, "Card number", android.text.InputType.TYPE_CLASS_NUMBER)
+            IosUi.field(this, g, "MM / YY", android.text.InputType.TYPE_CLASS_DATETIME)
+            IosUi.field(this, g, "CVC", android.text.InputType.TYPE_CLASS_NUMBER, last = true)
+        }.show()
     }
 
     // Emails the request/loophole/rating to you.
