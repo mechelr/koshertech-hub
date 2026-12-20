@@ -1,0 +1,138 @@
+name: Build KosherTech OS (Jelly Star GSI)
+
+# Takes a LineageOS GSI with Google (Play Services + hidden Play Store) and builds KosherTech into it:
+#  - KosherTech Hub and KosherTech Settings become built-in privileged system apps
+#    (they survive a factory reset; the Hub turns Guard on by itself and keeps USB debugging off)
+#  - the web browser is removed
+# Output: KosherTechOS-<n>.img.xz on the "os" release. Flash it to the system partition.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-os.yml'
+      - 'os/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y p7zip-full e2fsprogs xz-utils attr jq android-sdk-libsparse-utils
+          AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+          echo "AAPT2=$AAPT2" >> $GITHUB_ENV
+          df -h .
+
+      - name: Get the KosherTech apps
+        run: |
+          mkdir -p work && cd work
+          curl -fsSL -o KosherTechHub.apk https://github.com/mechelr/koshertech-hub/releases/download/latest/KosherTechHub.apk
+          curl -fsSL -o KosherTechSettings.apk https://github.com/mechelr/koshertech-hub/releases/download/settings/KosherTechSettings.apk
+          for a in KosherTechHub KosherTechSettings; do
+            "$AAPT2" dump permissions $a.apk | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u > $a.perms
+            "$AAPT2" dump packagename $a.apk > $a.pkg
+            echo "== $a ($(cat $a.pkg))"; cat $a.perms
+          done
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h .
+
+      - name: Download LineageOS GSI (with Google, ext4)
+        run: |
+          cd work
+          URL=$(curl -fsSL https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases \
+            | jq -r '[.[] | .assets[] | select(.name|test("GAPPS-EXT4-GSI\\.7z$"))][0].browser_download_url')
+          echo "Base: $URL"; echo "$URL" > base.txt
+          [ -n "$URL" ] && [ "$URL" != "null" ]
+          curl -fL --retry 3 -o gsi.7z "$URL"
+          7z x -y gsi.7z > /dev/null
+          rm gsi.7z
+          IMG=$(ls -S *.img | head -1); echo "IMG=$IMG"
+          if file "$IMG" | grep -qi "sparse"; then simg2img "$IMG" system.img; rm "$IMG"; else mv "$IMG" system.img; fi
+          ls -la system.img; file system.img
+
+      - name: Build KosherTech into the system
+        run: |
+          set -e
+          cd work
+          sudo e2fsck -fy -E unshare_blocks system.img || true
+          truncate -s +400M system.img
+          sudo e2fsck -fy system.img || true
+          sudo resize2fs system.img
+          mkdir -p mnt
+          sudo mount -o loop,rw system.img mnt
+          if [ -f mnt/system/build.prop ]; then R=mnt/system; else R=mnt; fi
+          echo "System root: $R"
+          LABEL="u:object_r:system_file:s0"
+
+          add_app () {   # $1 = name, $2 = apk
+            sudo mkdir -p "$R/priv-app/$1"
+            sudo cp "$2" "$R/priv-app/$1/$1.apk"
+            sudo chmod 755 "$R/priv-app/$1"; sudo chmod 644 "$R/priv-app/$1/$1.apk"
+            sudo chown -R root:root "$R/priv-app/$1"
+            sudo setfattr -n security.selinux -v "$LABEL" "$R/priv-app/$1"
+            sudo setfattr -n security.selinux -v "$LABEL" "$R/priv-app/$1/$1.apk"
+          }
+          add_app KosherTechHub KosherTechHub.apk
+          add_app KosherTechSettings KosherTechSettings.apk
+
+          # Privileged-permission allowlist (every permission the apps ask for; extra entries are harmless)
+          X=privapp-permissions-koshertech.xml
+          echo '<?xml version="1.0" encoding="utf-8"?>' > $X
+          echo '<permissions>' >> $X
+          for a in KosherTechHub KosherTechSettings; do
+            echo "  <privapp-permissions package=\"$(cat $a.pkg)\">" >> $X
+            while read p; do echo "    <permission name=\"$p\"/>" >> $X; done < $a.perms
+            echo "  </privapp-permissions>" >> $X
+          done
+          echo '</permissions>' >> $X
+          cat $X
+          sudo cp $X "$R/etc/permissions/$X"
+          sudo chmod 644 "$R/etc/permissions/$X"
+          sudo setfattr -n security.selinux -v "$LABEL" "$R/etc/permissions/$X"
+
+          # Remove the web browser (Jelly) wherever it lives
+          for d in $(sudo find mnt -maxdepth 4 -type d \( -name Jelly -o -name Browser2 -o -name Chrome -o -name WebViewShell \) 2>/dev/null); do
+            echo "Removing $d"; sudo rm -rf "$d"
+          done
+
+          # Mark the build
+          echo "ro.koshertech.os=1" | sudo tee -a "$R/build.prop" > /dev/null
+
+          sudo find "$R/priv-app" -maxdepth 1 -name "KosherTech*" -exec ls -laZ {} \; || true
+          sync
+          sudo umount mnt
+          sudo e2fsck -fy system.img || true
+          sudo resize2fs -M system.img || true
+          ls -la system.img
+
+      - name: Package
+        run: |
+          cd work
+          N=${{ github.run_number }}
+          mv system.img KosherTechOS-$N.img
+          xz -T0 -6 KosherTechOS-$N.img
+          sha256sum KosherTechOS-$N.img.xz > KosherTechOS-$N.sha256
+          echo "{\"build\": $N, \"file\": \"KosherTechOS-$N.img.xz\", \"base\": \"$(cat base.txt)\"}" > os-version.json
+          ls -la
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: os
+          name: KosherTech OS
+          body: "KosherTech OS for Jelly Star (LineageOS GSI with Google + KosherTech built in). Flash to the system partition."
+          files: |
+            work/KosherTechOS-${{ github.run_number }}.img.xz
+            work/KosherTechOS-${{ github.run_number }}.sha256
+            work/os-version.json
