@@ -13,7 +13,15 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val act = intent.action ?: ""
         if (act == Intent.ACTION_BOOT_COMPLETED || act == Intent.ACTION_MY_PACKAGE_REPLACED || act == "android.intent.action.TIME_SET" ||
-            act == Intent.ACTION_TIMEZONE_CHANGED) { ClockStore.rescheduleAll(ctx); OsMode.enforce(ctx); return }
+            act == Intent.ACTION_TIMEZONE_CHANGED) {
+            ClockStore.rescheduleAll(ctx); OsMode.enforce(ctx)
+            // Startup routine: look for KosherTech updates and install them silently.
+            if (act == Intent.ACTION_BOOT_COMPLETED) {
+                val pr = goAsync()
+                Thread { try { Thread.sleep(20_000); SelfUpdater.checkAndInstall(ctx.applicationContext, includeHub = true) } catch (e: Exception) {} finally { pr.finish() } }.start()
+            }
+            return
+        }
 
         val id = intent.getIntExtra("id", 0)
         val kind = intent.getStringExtra("kind") ?: "alarm"
