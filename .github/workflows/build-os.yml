@@ -50,13 +50,18 @@ jobs:
       - name: Download LineageOS GSI (with Google, ext4)
         run: |
           cd work
-          # Newest known good base; if a newer GAPPS ext4 build is listed, use that instead.
-          URL="https://github.com/MisterZtr/LineageOS_gsi/releases/download/v2026.05.24-lineage23.2/LineageOS-23.2-20260524-GAPPS-EXT4-GSI.7z"
-          NEW=$(curl -sSL "https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases?per_page=10" \
-            | jq -r '[.[]?|.assets[]?|select(.name|test("GAPPS-EXT4-GSI\\.7z$"))][0].browser_download_url' 2>/dev/null || true)
-          case "$NEW" in https://*) URL="$NEW";; esac
-          echo "Base: $URL"; echo "$URL" > base.txt
-          curl -fL --retry 3 -o gsi.7z "$URL"
+          # Base image (hosted on SourceForge by the GSI author)
+          NAME="LineageOS-23.2-20260524-GAPPS-EXT4-GSI.7z"
+          echo "Base: $NAME" > base.txt
+          ok=0
+          for U in "https://downloads.sourceforge.net/project/misterztr-gsi/LineageOS/Android%2016/$NAME" \
+                   "https://sourceforge.net/projects/misterztr-gsi/files/LineageOS/Android%2016/$NAME/download"; do
+            echo "Trying $U"
+            if curl -fL --retry 3 -A "Wget/1.21" -o gsi.7z "$U" && 7z t gsi.7z > /dev/null 2>&1; then ok=1; break; fi
+          done
+          [ $ok = 1 ]
+          ls -la gsi.7z
+          URL=x.7z
           case "$URL" in
             *.xz) mv gsi.7z gsi.img.xz; xz -d -T0 gsi.img.xz ;;
             *) 7z x -y gsi.7z > /dev/null; rm gsi.7z ;;
