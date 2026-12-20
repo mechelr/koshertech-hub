@@ -6,17 +6,14 @@ jobs:
     steps:
       - name: Find Google's otatools
         run: |
-          set -x
-          for T in aosp_cf_x86_64_phone-trunk_staging-userdebug aosp_cf_x86_64_phone-userdebug aosp_arm64-trunk_staging-userdebug; do
-            for B in aosp-main android-latest-release; do
-              J=$(curl -s "https://androidbuildinternal.googleapis.com/android/internal/build/v3/builds?branch=$B&target=$T&buildType=submitted&successful=true&maxResults=1")
-              echo "$B $T -> $(echo "$J" | head -c 300)"
-              BID=$(echo "$J" | jq -r '.builds[0].buildId // empty')
-              if [ -n "$BID" ]; then
-                U=$(curl -s "https://androidbuildinternal.googleapis.com/android/internal/build/v3/builds/$BID/$T/attempts/latest/artifacts/otatools.zip/url?redirect=false" | jq -r '.signedUrl // empty')
-                echo "url: ${U:0:120}"
-                if [ -n "$U" ]; then curl -sL -o otatools.zip "$U" && unzip -l otatools.zip | grep -E "delta_generator|brillo_update_payload|ota_from_target" | head; ls -la otatools.zip; exit 0; fi
-              fi
-            done
+          for T in aosp-main-throttled/targets/aosp_cf_x86_64_phone-trunk_staging-userdebug aosp-main/targets/aosp_cf_x86_64_phone-trunk_staging-userdebug aosp-main-throttled/targets/aosp_cf_x86_64_only_phone-trunk_staging-userdebug aosp-master-throttled/targets/aosp_cf_x86_64_phone-userdebug; do
+            R=$(curl -Ls -o /dev/null -w '%{url_effective}' "https://ci.android.com/builds/latest/branches/$T/view/BUILD_INFO" || true)
+            echo "$T -> $R"
+            case "$R" in */view/BUILD_INFO)
+              if wget -q -O otatools.zip "${R%/view/BUILD_INFO}/raw/otatools.zip"; then
+                ls -la otatools.zip; unzip -l otatools.zip | grep -E "bin/(delta_generator|brillo_update_payload|ota_from_target_files)$|security/testkey" | head
+                mkdir t && cd t && unzip -q ../otatools.zip && ./bin/delta_generator --help 2>&1 | head -3; exit 0
+              fi;;
+            esac
           done
-          curl -sI "https://ci.android.com/builds/latest/branches/aosp-main/targets/aosp_cf_x86_64_phone-trunk_staging-userdebug/view/otatools.zip" | head -5
+          echo "NOT FOUND"
