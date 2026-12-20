@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "KosherTechHub"
-include ':app'
+include ':app', ':stubs'

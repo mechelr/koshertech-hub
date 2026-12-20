@@ -30,6 +30,8 @@ object OsMode {
             if (Settings.Global.getInt(cr, Settings.Global.DEVICE_PROVISIONED, 0) == 0) Settings.Global.putInt(cr, Settings.Global.DEVICE_PROVISIONED, 1)
             if (Settings.Secure.getInt(cr, "user_setup_complete", 0) == 0) Settings.Secure.putInt(cr, "user_setup_complete", 1)
         } catch (e: Exception) {}
+        // 1b) Our apps may use Android's system functions (update service, pull-down switch).
+        try { if (Settings.Global.getInt(cr, "hidden_api_policy", -1) != 1) Settings.Global.putInt(cr, "hidden_api_policy", 1) } catch (e: Exception) {}
         // 2) Our notifications panel is always connected.
         addTo(ctx, "enabled_notification_listeners", NotifyService.component(ctx))
         // Focus / Do Not Disturb works without asking.

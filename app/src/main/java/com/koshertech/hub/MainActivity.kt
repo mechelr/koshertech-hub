@@ -576,7 +576,7 @@ class MainActivity : AppCompatActivity() {
         val g5 = group()
         row(g5, R.drawable.ic_x_download, 0xFF8E8E93.toInt(), "Check for Updates", installedVersionName()) {
             val url = pendingApkUrl
-            if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate() }
+            if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate(); checkSystemUpdate() }
             Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
         }
         row(g5, R.drawable.ic_x_mirror, 0xFF5E5CE6.toInt(), "Morning Mirror", last = true) { pick { startActivity(Intent(this, MirrorActivity::class.java)) } }
@@ -1226,6 +1226,30 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("Got it", null)
                 .show()
         }
+    }
+
+    /** Full KosherTech OS update (only on KosherTech OS). */
+    private fun checkSystemUpdate() {
+        if (!SystemUpdater.supported(this)) return
+        if (SystemUpdater.state == "ready") {
+            androidx.appcompat.app.AlertDialog.Builder(this).setTitle("KosherTech update ready")
+                .setMessage("Restart your phone to finish the system update.")
+                .setPositiveButton("Restart now") { _, _ -> SystemUpdater.restart(this) }
+                .setNegativeButton("Later", null).show(); return
+        }
+        Thread {
+            SystemUpdater.checkAndInstall(applicationContext, manual = true)
+            runOnUiThread {
+                val msg = when (SystemUpdater.state) {
+                    "downloading" -> "Downloading KosherTech OS update in the background…"
+                    "ready" -> "KosherTech OS update ready — restart to finish."
+                    "uptodate" -> "KosherTech OS is up to date."
+                    "error" -> "Couldn't check for a system update."
+                    else -> null
+                }
+                if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
 
     private var manualCheck = false

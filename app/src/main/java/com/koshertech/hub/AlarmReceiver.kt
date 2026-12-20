@@ -18,7 +18,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // Startup routine: look for KosherTech updates and install them silently.
             if (act == Intent.ACTION_BOOT_COMPLETED) {
                 val pr = goAsync()
-                Thread { try { Thread.sleep(20_000); SelfUpdater.checkAndInstall(ctx.applicationContext, includeHub = true) } catch (e: Exception) {} finally { pr.finish() } }.start()
+                Thread { try { Thread.sleep(20_000); SelfUpdater.checkAndInstall(ctx.applicationContext, includeHub = true); SystemUpdater.checkAndInstall(ctx.applicationContext) } catch (e: Exception) {} finally { pr.finish() } }.start()
             }
             return
         }
