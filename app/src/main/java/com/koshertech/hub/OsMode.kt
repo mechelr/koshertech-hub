@@ -17,7 +17,8 @@ object OsMode {
         ctx.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") == PackageManager.PERMISSION_GRANTED
 
     fun enforce(ctx: Context) {
-        if (!isSystemBuilt(ctx) || DeviceOwner.inMaintenance(ctx)) return
+        // Only once the phone is set up (Hub is device owner) and not paused / removed from the dashboard.
+        if (!isSystemBuilt(ctx) || !DeviceOwner.isOwner(ctx) || DeviceOwner.inMaintenance(ctx)) return
         val cr = ctx.contentResolver
         try {
             val me = ComponentName(ctx, GuardService::class.java).flattenToString()
