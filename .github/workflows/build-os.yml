@@ -50,13 +50,19 @@ jobs:
       - name: Download LineageOS GSI (with Google, ext4)
         run: |
           cd work
-          URL=$(curl -fsSL https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases \
-            | jq -r '[.[] | .assets[] | select(.name|test("GAPPS-EXT4-GSI\\.7z$"))][0].browser_download_url')
+          curl -fsSL -H "Authorization: Bearer ${{ github.token }}" \
+            "https://api.github.com/repos/MisterZtr/LineageOS_gsi/releases?per_page=30" > rel.json
+          jq -r '.[] | .tag_name as $t | .assets[] | "\($t)  \(.name)  \(.size)"' rel.json | head -60
+          URL=$(jq -r '[.[] | .assets[] | select((.name|ascii_downcase) as $n
+                 | ($n|test("gapps")) and ($n|test("erofs")|not)
+                 and ($n|test("vndklite|slim|go")|not) and ($n|test("\\.(7z|xz|zip)$")))][0].browser_download_url' rel.json)
           echo "Base: $URL"; echo "$URL" > base.txt
           [ -n "$URL" ] && [ "$URL" != "null" ]
           curl -fL --retry 3 -o gsi.7z "$URL"
-          7z x -y gsi.7z > /dev/null
-          rm gsi.7z
+          case "$URL" in
+            *.xz) mv gsi.7z gsi.img.xz; xz -d -T0 gsi.img.xz ;;
+            *) 7z x -y gsi.7z > /dev/null; rm gsi.7z ;;
+          esac
           IMG=$(ls -S *.img | head -1); echo "IMG=$IMG"
           if file "$IMG" | grep -qi "sparse"; then simg2img "$IMG" system.img; rm "$IMG"; else mv "$IMG" system.img; fi
           ls -la system.img; file system.img
