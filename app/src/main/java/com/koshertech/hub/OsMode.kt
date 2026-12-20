@@ -31,6 +31,12 @@ object OsMode {
             GuardService.setRequired(ctx, true)
         } catch (e: Exception) {}
         try {
+            val me = NotifyService.component(ctx)
+            val cur = (Settings.Secure.getString(cr, "enabled_notification_listeners") ?: "").split(':').filter { it.isNotBlank() }
+            if (cur.none { ComponentName.unflattenFromString(it) == me })
+                Settings.Secure.putString(cr, "enabled_notification_listeners", (cur + me.flattenToString()).joinToString(":"))
+        } catch (e: Exception) {}
+        try {
             Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0)
             Settings.Global.putInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
         } catch (e: Exception) {}

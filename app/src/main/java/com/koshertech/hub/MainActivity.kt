@@ -1316,7 +1316,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         adapter.notifyDataSetChanged()
         refreshScreenTime(); refreshParentalRows(); tickClock()
-        DeviceOwner.tick(this); OsMode.enforce(this); refreshProtectRow()
+        DeviceOwner.tick(this); OsMode.enforce(this); applyWallpaper(); refreshProtectRow()
         refreshGuardRow(); guardLockCheck()
         if (System.currentTimeMillis() - lastUpdateCheck > 60 * 60_000) {
             lastUpdateCheck = System.currentTimeMillis()

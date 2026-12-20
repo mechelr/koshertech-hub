@@ -1,1 +1,1 @@
-🛒 Tap a Play app tile to open just that app in the Play Store and install it.
+⬇️ Pull down from the top anywhere: the KosherTech panel opens (with your notifications) instead of Android's.

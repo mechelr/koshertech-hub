@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
@@ -98,6 +99,7 @@ class GuardService : AccessibilityService() {
         setRequired(this, true)            // once Guard has been on, the Hub insists it stays on
         refreshKeyboards()
         try { prepareOverlay() } catch (e: Exception) {}   // ready and waiting, so blocking is instant
+        try { prepareTopStrip() } catch (e: Exception) {}  // pull down from the top -> KosherTech panel
     }
 
     private fun refreshKeyboards() {
@@ -173,7 +175,7 @@ class GuardService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
-        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { fastCheck(); return }
+        if (e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) { fastCheck(); checkSystemShade(); return }
         if (e.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED || e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) {
             if (e.packageName?.toString() == "com.android.systemui") shadeClick(e)
             return
@@ -183,7 +185,7 @@ class GuardService : AccessibilityService() {
         val cls = e.className?.toString() ?: ""
         if (cls.contains("Toast")) return
         val now0 = System.currentTimeMillis()
-        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this); OsMode.enforce(this); refreshKeyboards() }
+        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this); OsMode.enforce(this); refreshKeyboards(); refreshTopStrip() }
         if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg
@@ -193,7 +195,8 @@ class GuardService : AccessibilityService() {
         if ((pkg.endsWith("packageinstaller") || pkg == "android") && cls.contains("Uninstall", true)) { block(pkg, "Uninstalling apps"); return }
 
         // Pop-ups that sit on top of an app don't change what's "in front".
-        if (pkg == "com.android.systemui" || pkg in keyboards || pkg == "android") return
+        if (pkg == "com.android.systemui") { checkSystemShade(); return }
+        if (pkg in keyboards || pkg == "android") return
         if (pkg.startsWith("com.miradore")) { lastFront = pkg; return }
 
         if (pkg == ANDROID_SETTINGS && settingsPass(this)) { lastFront = pkg; return }
@@ -333,6 +336,77 @@ class GuardService : AccessibilityService() {
         } else {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
+    }
+
+    // ---------- KosherTech pull-down (replaces Android's notification shade) ----------
+    private var topStrip: View? = null
+    private var topStripLp: WindowManager.LayoutParams? = null
+    private var lastPanel = 0L
+
+    private fun stripWanted() = !DeviceOwner.inMaintenance(this)
+
+    /** An invisible strip over the status bar: it catches the swipe down and opens our panel instead. */
+    private fun prepareTopStrip() {
+        if (topStrip != null) return
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val h = maxOf(if (id > 0) resources.getDimensionPixelSize(id) else 0, dp(24)) + dp(6)
+        val v = View(this)
+        var downY = 0f; var fired = false
+        v.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> { downY = ev.rawY; fired = false }
+                MotionEvent.ACTION_MOVE -> if (!fired && ev.rawY - downY > dp(14)) { fired = true; openPanel() }
+            }
+            true
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, h,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT)
+        lp.gravity = Gravity.TOP or Gravity.START
+        if (android.os.Build.VERSION.SDK_INT >= 28)
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        wm.addView(v, lp)
+        topStrip = v; topStripLp = lp
+        refreshTopStrip()
+    }
+
+    private fun refreshTopStrip() {
+        val v = topStrip ?: return; val lp = topStripLp ?: return
+        val want = stripWanted()
+        val off = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        val newFlags = if (want) lp.flags and off.inv() else lp.flags or off
+        if (newFlags != lp.flags) { lp.flags = newFlags; try { wm.updateViewLayout(v, lp) } catch (e: Exception) {} }
+    }
+
+    private fun openPanel() {
+        val now = System.currentTimeMillis()
+        if (now - lastPanel < 800 || overlay != null) return
+        lastPanel = now
+        try {
+            startActivity(Intent(this, ControlActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        } catch (e: Exception) {}
+    }
+
+    /** If Android's own shade still opens some other way, close it and show ours. */
+    private fun checkSystemShade() {
+        if (!stripWanted()) return
+        val locked = try { (getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked } catch (e: Exception) { true }
+        if (locked) return
+        val open = try {
+            windows.any { w ->
+                val t = (w.title ?: "").toString().lowercase()
+                w.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM &&
+                    (t.contains("shade") || t.contains("quick settings") || t.contains("notification"))
+            }
+        } catch (e: Exception) { false }
+        if (!open) return
+        if (android.os.Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        else performGlobalAction(GLOBAL_ACTION_BACK)
+        ui.postDelayed({ openPanel() }, 120)
     }
 
     private fun prepareOverlay() {

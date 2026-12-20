@@ -32,6 +32,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
@@ -45,7 +46,7 @@ object ControlCenter {
     private val GLASS = 0x40FFFFFF
     private val GLASS_LINE = 0x33FFFFFF
 
-    fun show(a: Activity, onWallpaper: () -> Unit) {
+    fun show(a: Activity, onDismiss: (() -> Unit)? = null, onWallpaper: () -> Unit) {
         val d = a.resources.displayMetrics.density
         fun dp(v: Float) = (v * d).toInt()
         val screenW = a.resources.displayMetrics.widthPixels
@@ -104,11 +105,15 @@ object ControlCenter {
             return f
         }
 
-        val root = FrameLayout(a)
-        root.setOnClickListener { dlg.dismiss() }      // tap empty space to close
+        // Scrolls when there are many notifications; tap any empty space to close.
+        val root = ScrollView(a); root.isFillViewport = true; root.isVerticalScrollBarEnabled = false
+        val holder = LinearLayout(a); holder.orientation = LinearLayout.VERTICAL
+        holder.setOnClickListener { dlg.dismiss() }
+        root.addView(holder, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         val col = LinearLayout(a); col.orientation = LinearLayout.VERTICAL
         col.setPadding(pad, dp(46f), pad, pad); col.isClickable = true
-        root.addView(col, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        holder.addView(col, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        holder.addView(View(a), LinearLayout.LayoutParams(1, 0, 1f))
 
         // ---- top line: Wi-Fi + battery, like Apple's ----
         val top = LinearLayout(a); top.orientation = LinearLayout.HORIZONTAL; top.gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -248,6 +253,9 @@ object ControlCenter {
         row3.addView(wp, LinearLayout.LayoutParams(cell, cell).also { it.marginStart = gap })
         col.addView(row3, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = gap })
 
+        addNotifications(a, col, dlg, dp(1f).toFloat(), pad, gap)
+
+        dlg.setOnDismissListener { onDismiss?.invoke() }
         dlg.setContentView(root)
         dlg.window?.let { w ->
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -260,6 +268,78 @@ object ControlCenter {
             w.setWindowAnimations(android.R.style.Animation_Toast)
         }
         dlg.show()
+    }
+
+    /** Notifications, shown here instead of Android's pull-down shade. */
+    private fun addNotifications(a: Activity, col: LinearLayout, dlg: Dialog, d: Float, pad: Int, gap: Int) {
+        fun dp(v: Float) = (v * d).toInt()
+        fun card() = GradientDrawable().apply { cornerRadius = dp(22f).toFloat(); setColor(0x40FFFFFF); setStroke(1, GLASS_LINE) }
+        val head = LinearLayout(a); head.orientation = LinearLayout.HORIZONTAL; head.gravity = Gravity.CENTER_VERTICAL
+        val ht = TextView(a); ht.text = "Notifications"; ht.textSize = 20f; ht.setTextColor(Color.WHITE); ht.setTypeface(ht.typeface, Typeface.BOLD)
+        head.addView(ht, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val list = LinearLayout(a); list.orientation = LinearLayout.VERTICAL
+        val clear = TextView(a); clear.text = "Clear"; clear.textSize = 15f; clear.setTextColor(0xCCFFFFFF.toInt())
+        clear.setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+        clear.background = GradientDrawable().apply { cornerRadius = dp(16f).toFloat(); setColor(0x33FFFFFF) }
+        head.addView(clear)
+        col.addView(head, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(28f); it.bottomMargin = dp(10f) })
+        col.addView(list)
+        val pm = a.packageManager
+        fun msg(t: String) {
+            val tv = TextView(a); tv.text = t; tv.textSize = 15f; tv.setTextColor(0x99FFFFFF.toInt()); tv.gravity = Gravity.CENTER
+            tv.setPadding(0, dp(22f), 0, dp(22f)); list.addView(tv)
+        }
+        fun paint() {
+            list.removeAllViews()
+            if (!NotifyService.enabled(a)) {
+                clear.visibility = View.GONE
+                val tv = TextView(a); tv.text = "Tap to show your notifications here"; tv.textSize = 15f; tv.setTextColor(Color.WHITE)
+                tv.gravity = Gravity.CENTER; tv.setPadding(dp(16f), dp(18f), dp(16f), dp(18f)); tv.background = card()
+                tv.setOnClickListener {
+                    GuardService.allowSettingsFor(a, 3)
+                    val i = if (Build.VERSION.SDK_INT >= 30) Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, NotifyService.component(a).flattenToString())
+                        else Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    open(a, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); dlg.dismiss()
+                }
+                list.addView(tv); return
+            }
+            val items = NotifyService.current().filter { it.packageName != "android" }
+            clear.visibility = if (items.any { it.isClearable }) View.VISIBLE else View.GONE
+            if (items.isEmpty()) { msg("No Notifications"); return }
+            for (s in items.take(30)) {
+                val n = s.notification; val ex = n.extras
+                val row = LinearLayout(a); row.orientation = LinearLayout.HORIZONTAL; row.background = card()
+                row.setPadding(dp(14f), dp(12f), dp(14f), dp(12f)); row.gravity = Gravity.TOP
+                val icon = ImageView(a)
+                try { icon.setImageDrawable(pm.getApplicationIcon(s.packageName)) } catch (e: Exception) { icon.setImageResource(R.drawable.ic_logo) }
+                row.addView(icon, LinearLayout.LayoutParams(dp(36f), dp(36f)).also { it.marginEnd = dp(12f) })
+                val txt = LinearLayout(a); txt.orientation = LinearLayout.VERTICAL
+                val top = LinearLayout(a); top.orientation = LinearLayout.HORIZONTAL
+                val app = TextView(a); app.textSize = 12f; app.setTextColor(0x99FFFFFF.toInt())
+                app.text = try { pm.getApplicationLabel(pm.getApplicationInfo(s.packageName, 0)).toString().uppercase() } catch (e: Exception) { "" }
+                top.addView(app, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                val time = TextView(a); time.textSize = 12f; time.setTextColor(0x99FFFFFF.toInt())
+                time.text = android.text.format.DateUtils.getRelativeTimeSpanString(s.postTime, System.currentTimeMillis(), 60_000L, android.text.format.DateUtils.FORMAT_ABBREV_RELATIVE)
+                top.addView(time); txt.addView(top)
+                val title = ex?.getCharSequence("android.title")
+                if (!title.isNullOrBlank()) { val t = TextView(a); t.text = title; t.textSize = 15f; t.setTextColor(Color.WHITE); t.setTypeface(t.typeface, Typeface.BOLD); t.maxLines = 1; t.ellipsize = android.text.TextUtils.TruncateAt.END; txt.addView(t) }
+                val body = ex?.getCharSequence("android.bigText") ?: ex?.getCharSequence("android.text")
+                if (!body.isNullOrBlank()) { val t = TextView(a); t.text = body; t.textSize = 14f; t.setTextColor(0xE6FFFFFF.toInt()); t.maxLines = 3; t.ellipsize = android.text.TextUtils.TruncateAt.END; txt.addView(t) }
+                row.addView(txt, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                row.setOnClickListener {
+                    try { n.contentIntent?.send() } catch (e: Exception) {}
+                    if ((n.flags and android.app.Notification.FLAG_AUTO_CANCEL) != 0) NotifyService.dismiss(s.key)
+                    dlg.dismiss()
+                }
+                row.setOnLongClickListener { if (s.isClearable) { NotifyService.dismiss(s.key); row.postDelayed({ paint() }, 250) }; true }
+                list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).also { it.bottomMargin = dp(8f) })
+            }
+            val hint = TextView(a); hint.text = "Touch and hold a notification to clear it"; hint.textSize = 12f
+            hint.setTextColor(0x80FFFFFF.toInt()); hint.gravity = Gravity.CENTER; hint.setPadding(0, dp(4f), 0, 0); list.addView(hint)
+        }
+        clear.setOnClickListener { NotifyService.clearAll(); clear.postDelayed({ paint() }, 300) }
+        paint()
     }
 
     private fun dndOn(nm: NotificationManager) = try { nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL } catch (e: Exception) { false }
