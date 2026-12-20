@@ -79,6 +79,10 @@ class GuardService : AccessibilityService() {
         /** A parent (after the PIN) can open phone Settings for a few minutes, e.g. for a one-time setup step. */
         fun allowSettingsFor(ctx: Context, minutes: Int) =
             prefs(ctx).edit().putLong("settings_pass_until", System.currentTimeMillis() + minutes * 60_000L).apply()
+        /** The Hub opened one app's page in the Play Store: allow the store for a few minutes. */
+        fun allowStoreFor(ctx: Context, minutes: Int) =
+            prefs(ctx).edit().putLong("store_pass_until", System.currentTimeMillis() + minutes * 60_000L).apply()
+        fun storePass(ctx: Context) = System.currentTimeMillis() < prefs(ctx).getLong("store_pass_until", 0)
         fun settingsPass(ctx: Context) = System.currentTimeMillis() < prefs(ctx).getLong("settings_pass_until", 0)
     }
 
@@ -111,13 +115,13 @@ class GuardService : AccessibilityService() {
 
     private fun approvedApps(): Set<String> {
         val now = System.currentTimeMillis()
-        if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return approvedCache
+        if (now - approvedAt < 5000 && approvedCache.isNotEmpty()) return if (storePass(this)) approvedCache + "com.android.vending" else approvedCache
         approvedAt = now
         val s = HashSet<String>()
         s.add(packageName); s.add(SETTINGS_APP)
         for (e in ParentalRules.apps(this)) if (!e.pkg.startsWith("http")) s.add(e.pkg)
         approvedCache = s
-        return s
+        return if (storePass(this)) s + "com.android.vending" else s
     }
 
     // ===== Early warning =====
@@ -179,7 +183,7 @@ class GuardService : AccessibilityService() {
         val cls = e.className?.toString() ?: ""
         if (cls.contains("Toast")) return
         val now0 = System.currentTimeMillis()
-        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this); refreshKeyboards() }
+        if (now0 - lastTick > 60_000) { lastTick = now0; DeviceOwner.tick(this); OsMode.enforce(this); refreshKeyboards() }
         if (DeviceOwner.inMaintenance(this)) return   // parent maintenance: Guard pauses too
         val prev = prevEvent
         prevEvent = pkg

@@ -1316,7 +1316,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         adapter.notifyDataSetChanged()
         refreshScreenTime(); refreshParentalRows(); tickClock()
-        DeviceOwner.tick(this); refreshProtectRow()
+        DeviceOwner.tick(this); OsMode.enforce(this); refreshProtectRow()
         refreshGuardRow(); guardLockCheck()
         if (System.currentTimeMillis() - lastUpdateCheck > 60 * 60_000) {
             lastUpdateCheck = System.currentTimeMillis()
@@ -1640,6 +1640,18 @@ class MainActivity : AppCompatActivity() {
         if (launch != null) {
             startActivity(launch)   // already installed -> just open it
             return
+        }
+        // Play Store app not installed yet: open only that app's page in the Play Store
+        // (the store stays blocked everywhere else; Guard lets it through for a few minutes).
+        if (app.apkUrl.isBlank() && !ParentalRules.blockInstalls(this) && !app.packageName.startsWith("http") &&
+            packageManager.getLaunchIntentForPackage("com.android.vending") != null) {
+            try {
+                GuardService.allowStoreFor(this, 3)
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + app.packageName))
+                    .setPackage("com.android.vending").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Toast.makeText(this, "Tap Install, then come back to KosherTech", Toast.LENGTH_LONG).show()
+                return
+            } catch (e: Exception) {}
         }
         if (app.apkUrl.isNotBlank() && !ParentalRules.blockInstalls(this)) {
             // Approved APK hosted by KosherTech -> install it directly, no Play Store.

@@ -13,7 +13,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val act = intent.action ?: ""
         if (act == Intent.ACTION_BOOT_COMPLETED || act == Intent.ACTION_MY_PACKAGE_REPLACED || act == "android.intent.action.TIME_SET" ||
-            act == Intent.ACTION_TIMEZONE_CHANGED) { ClockStore.rescheduleAll(ctx); return }
+            act == Intent.ACTION_TIMEZONE_CHANGED) { ClockStore.rescheduleAll(ctx); OsMode.enforce(ctx); return }
 
         val id = intent.getIntExtra("id", 0)
         val kind = intent.getStringExtra("kind") ?: "alarm"
