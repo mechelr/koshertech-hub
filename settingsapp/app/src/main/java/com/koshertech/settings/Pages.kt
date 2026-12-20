@@ -50,6 +50,8 @@ object Pages {
     private fun toast(a: Activity, t: String) = Toast.makeText(a, t, Toast.LENGTH_SHORT).show()
     private fun has(a: Activity, p: String) = a.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
     private fun ask(a: Activity, vararg p: String) {
+        // KosherTech OS gives these from the first start: never show a permission pop-up there.
+        if ((a.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) return
         val need = p.filter { !has(a, it) }
         if (need.isNotEmpty() && Build.VERSION.SDK_INT >= 23) a.requestPermissions(need.toTypedArray(), 77)
     }

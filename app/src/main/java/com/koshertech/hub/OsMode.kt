@@ -32,6 +32,12 @@ object OsMode {
         } catch (e: Exception) {}
         // 2) Our notifications panel is always connected.
         addTo(ctx, "enabled_notification_listeners", NotifyService.component(ctx))
+        // Focus / Do Not Disturb works without asking.
+        try {
+            val k = "enabled_notification_policy_access_packages"
+            val cur = (Settings.Secure.getString(cr, k) ?: "").split(':').filter { it.isNotBlank() }
+            if (ctx.packageName !in cur) Settings.Secure.putString(cr, k, (cur + ctx.packageName).joinToString(":"))
+        } catch (e: Exception) {}
         // 3) Guard on (unless protection was removed or paused from the dashboard).
         if (!removed(ctx) && !DeviceOwner.inMaintenance(ctx)) {
             if (addTo(ctx, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, ComponentName(ctx, GuardService::class.java))) {

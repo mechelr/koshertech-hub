@@ -1645,7 +1645,7 @@ class MainActivity : AppCompatActivity() {
         }
         // Play Store app not installed yet: open only that app's page in the Play Store
         // (the store stays blocked everywhere else; Guard lets it through for a few minutes).
-        if (app.apkUrl.isBlank() && !ParentalRules.blockInstalls(this) && !app.packageName.startsWith("http") &&
+        if (!OsMode.isSystemBuilt(this) && app.apkUrl.isBlank() && !ParentalRules.blockInstalls(this) && !app.packageName.startsWith("http") &&
             packageManager.getLaunchIntentForPackage("com.android.vending") != null) {
             try {
                 GuardService.allowStoreFor(this, 3)
