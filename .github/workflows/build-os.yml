@@ -71,6 +71,8 @@ jobs:
           ls -la system.img; file system.img
 
       - name: Build KosherTech into the system
+        env:
+          KT_OTA_KEY: ${{ secrets.KT_OTA_KEY }}
         run: |
           set -e
           cd work
@@ -135,6 +137,7 @@ jobs:
           sudo tee -a "$R/build.prop" > /dev/null <<'PROPS'
           # KosherTech OS
           ro.koshertech.os=1
+          ro.koshertech.os_build=${{ github.run_number }}
           ro.adb.secure=1
           ro.secure=1
           ro.debuggable=0
@@ -177,6 +180,19 @@ jobs:
           sudo cp koshertech-sysconfig.xml "$SC/koshertech-sysconfig.xml"
           sudo chmod 644 "$SC/koshertech-sysconfig.xml"; sudo setfattr -n security.selinux -v "$LABEL" "$SC/koshertech-sysconfig.xml"
 
+          # ---------- KosherTech update key: the phone only accepts system updates signed by KosherTech ----------
+          if [ -n "$KT_OTA_KEY" ]; then
+            printf '%s\n' "$KT_OTA_KEY" > ota_key.pem
+            openssl rsa -in ota_key.pem -pubout -out update-payload-key.pub.pem
+            sudo mkdir -p "$R/etc/update_engine"
+            sudo cp update-payload-key.pub.pem "$R/etc/update_engine/update-payload-key.pub.pem"
+            sudo chmod 644 "$R/etc/update_engine/update-payload-key.pub.pem"
+            sudo setfattr -n security.selinux -v "$LABEL" "$R/etc/update_engine/update-payload-key.pub.pem"
+            echo "KosherTech update key built in"
+          else
+            echo "::warning::No KT_OTA_KEY secret: this image will NOT accept KosherTech system updates"
+          fi
+
           # ---------- KosherTech startup screen ----------
           sudo mkdir -p "$R/media"
           sudo cp ../os/bootanimation.zip "$R/media/bootanimation.zip"
@@ -217,6 +233,43 @@ jobs:
           sudo resize2fs -M system.img || true
           ls -la system.img
 
+      - name: Make the KosherTech system update (signed)
+        env:
+          KT_OTA_KEY: ${{ secrets.KT_OTA_KEY }}
+          KT_FIRMWARE_URL: ${{ vars.KT_FIRMWARE_URL }}
+        run: |
+          cd work
+          if [ -z "$KT_OTA_KEY" ] || [ -z "$KT_FIRMWARE_URL" ]; then
+            echo "::warning::System update skipped (needs the KT_OTA_KEY secret and the KT_FIRMWARE_URL variable)"; exit 0
+          fi
+          pip install -q "protobuf==4.25.8" cryptography gdown
+          curl -fsSL "https://android.googlesource.com/platform/system/update_engine/+/refs/heads/android16-release/scripts/update_metadata_pb2.py?format=TEXT" | base64 -d > ../os/ota/update_metadata_pb2.py
+          printf '%s\n' "$KT_OTA_KEY" > ota_key.pem; openssl rsa -in ota_key.pem -pubout -out ota_key.pub
+          mkdir -p fw && cd fw
+          case "$KT_FIRMWARE_URL" in
+            *drive.google.com*) gdown --fuzzy -O firmware.pkg "$KT_FIRMWARE_URL" ;;
+            *) curl -fL --retry 3 -o firmware.pkg "$KT_FIRMWARE_URL" ;;
+          esac
+          7z x -y firmware.pkg > /dev/null; rm -f firmware.pkg
+          for z in $(find . -maxdepth 3 \( -name "*.zip" -o -name "*.7z" -o -name "*.rar" \)); do 7z x -y -o"$(dirname $z)" "$z" > /dev/null; done
+          cd ..
+          df -h .
+          python3 ../os/ota/make_ota.py --system system.img --firmware fw --key ota_key.pem --pub ota_key.pub --out ota
+          rm -rf fw ota_key.pem
+          N=${{ github.run_number }}
+          mv ota/payload.bin KosherTechOS-$N-update.bin
+          SIZE=$(stat -c %s KosherTechOS-$N-update.bin)
+          python3 - "$N" "$SIZE" <<'PY'
+          import json, sys
+          n, size = sys.argv[1], int(sys.argv[2])
+          props = [l.strip() for l in open("ota/payload_properties.txt") if l.strip()]
+          json.dump({"build": int(n), "size": size, "properties": props,
+                     "url": f"https://github.com/mechelr/koshertech-hub/releases/download/os/KosherTechOS-{n}-update.bin"},
+                    open("ota.json", "w"), indent=1)
+          PY
+          cat ota.json
+          ls -la KosherTechOS-$N-update.bin
+
       - name: Package
         run: |
           cd work
@@ -237,3 +290,5 @@ jobs:
             work/KosherTechOS-${{ github.run_number }}.img.xz
             work/KosherTechOS-${{ github.run_number }}.sha256
             work/os-version.json
+            work/KosherTechOS-${{ github.run_number }}-update.bin
+            work/ota.json
