@@ -142,7 +142,11 @@ jobs:
             [ -f "$f" ] && F="$F $f"
           done
           echo "policy files:$F"
-          sudo secilc -m -M true -G -N -c 33 -o /tmp/kt_policy -f /dev/null $F
+          # Copies for the check: the build machine's compiler is older than Android's and doesn't know the
+          # newest "policycap" names, so those lines are left out of the copies (the phone's files keep them).
+          rm -rf /tmp/cil; mkdir -p /tmp/cil; G=""; i=0
+          for f in $F; do i=$((i+1)); sudo cat "$f" | grep -v '^(policycap ' > /tmp/cil/$i.cil; G="$G /tmp/cil/$i.cil"; done
+          secilc -m -M true -G -N -c 33 -o /tmp/kt_policy -f /dev/null $G
           echo "compiled: $(stat -c %s /tmp/kt_policy) bytes"
           sesearch --allow -s priv_app -t update_engine_service -c service_manager /tmp/kt_policy | tee /tmp/se.txt
           grep -q find /tmp/se.txt || { echo "FAIL: rule not in the compiled policy"; exit 1; }
