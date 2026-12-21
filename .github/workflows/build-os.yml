@@ -149,7 +149,8 @@ jobs:
           secilc -m -M true -G -N -c 33 -o /tmp/kt_policy -f /dev/null $G
           echo "compiled: $(stat -c %s /tmp/kt_policy) bytes"
           # The Hub runs as priv_app_36 on this Android (seen on the phone); every privileged-app domain must be covered.
-          DOMS=$(seinfo -t /tmp/kt_policy | grep -oE '\bpriv_app(_[0-9]+)?\b' | sort -u)
+          DOMS=$(sudo grep -ohE '\(type priv_app(_[0-9]+)?\)' "$S/etc/selinux/plat_sepolicy.cil" | sed 's/(type //; s/)//' | sort -u)
+          [ -n "$DOMS" ] || { echo "FAIL: found no privileged-app domains"; exit 1; }
           echo "privileged app domains in the policy: $(echo $DOMS)"
           echo "$DOMS" | grep -qx priv_app_36 || echo "::warning::no priv_app_36 type in this policy"
           for d in $DOMS; do
