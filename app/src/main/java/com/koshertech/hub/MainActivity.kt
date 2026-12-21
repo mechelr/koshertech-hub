@@ -588,7 +588,7 @@ class MainActivity : AppCompatActivity() {
                     .setNegativeButton("Cancel", null).show()
             } }
         }
-        footer("KosherTech Hub " + installedVersionName())
+        footer("KosherTech Hub " + installedVersionName() + (if (SystemUpdater.installedBuild() > 0) " · KosherTech OS build " + SystemUpdater.installedBuild() else ""))
 
         dlg.setContentView(outer)
         dlg.window?.let { w ->

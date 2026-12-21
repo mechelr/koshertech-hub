@@ -152,6 +152,7 @@ class GuardService : AccessibilityService() {
         if (p == fastPkg && now - fastAt < 400) return
         fastPkg = p; fastAt = now
         if (p == ANDROID_SETTINGS) {
+            if (now < btPopupUntil || isBluetoothPopup()) { btPopupUntil = now + 5_000; return }
             // Settings coming up without KosherTech Settings / the Hub opening it (e.g. from the pull-down) → block now.
             if (!settingsPass(this) && prevEvent != SETTINGS_APP && prevEvent != packageName && prevEvent != ANDROID_SETTINGS)
                 block(ANDROID_SETTINGS, "Phone settings")
@@ -203,6 +204,7 @@ class GuardService : AccessibilityService() {
         if (pkg.startsWith("com.miradore")) { lastFront = pkg; return }
 
         if (pkg == ANDROID_SETTINGS && settingsPass(this)) { lastFront = pkg; return }
+        if (pkg == ANDROID_SETTINGS && isBluetoothPopup(cls)) { btPopupUntil = System.currentTimeMillis() + 5_000; return }
         if (pkg == ANDROID_SETTINGS) {
             // Only when opened straight from KosherTech Settings / the Hub — not from the pull-down shade gear.
             if (prev == SETTINGS_APP || prev == packageName) settingsOk = true
@@ -227,6 +229,27 @@ class GuardService : AccessibilityService() {
         }
         if (pkg in keyboards) return
         block(pkg, null)
+    }
+
+    /** Android's Bluetooth pop-ups (pairing code, "allow access to contacts" for a car) live in the Settings app.
+     *  They are small dialogs, not settings pages, so they always stay usable. */
+    @Volatile private var btPopupUntil = 0L
+    private fun isBluetoothPopup(cls: String = ""): Boolean {
+        if (cls.contains("BluetoothPairing", true) || cls.contains("BluetoothPermission", true) ||
+            cls.contains("bluetooth.RequestPermission", true) || cls.contains("BluetoothPin", true)) return true
+        val root = rootInActiveWindow ?: return false
+        if (root.packageName?.toString() != ANDROID_SETTINGS) return false
+        val sb = StringBuilder(); var count = 0
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || count > 120) return
+            count++; n.text?.let { sb.append(it).append('\n') }
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(root)
+        val t = sb.toString().lowercase()
+        // a pairing request / phonebook access request, and nothing that looks like a settings page
+        return (t.contains("pair") || t.contains("bluetooth")) && t.length < 1500 &&
+            !BLOCKED_SETTINGS_PHRASES.any { t.contains(it) }
     }
 
     private fun screenHasBlockedPhrase(): Boolean {
