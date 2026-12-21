@@ -1255,7 +1255,11 @@ class MainActivity : AppCompatActivity() {
                     "error" -> "Couldn't check for a system update: " + SystemUpdater.lastError
                     else -> null
                 }
-                if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                if (SystemUpdater.state == "error") {
+                    androidx.appcompat.app.AlertDialog.Builder(this).setTitle("System update")
+                        .setMessage("Couldn't check for a system update.\n\n" + SystemUpdater.lastError)
+                        .setPositiveButton("OK", null).show()
+                } else if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
             }
         }.start()
     }
