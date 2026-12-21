@@ -27,6 +27,13 @@
     <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" tools:ignore="ProtectedPermissions"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
 
+    <!-- See every installed keyboard (Android hides other apps otherwise) -->
+    <queries>
+        <intent>
+            <action android:name="android.view.InputMethod" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_logo"

@@ -444,8 +444,11 @@ object Pages {
             Ui.footer(a, col, "Tap a keyboard to use it.")
 
             // ----- Languages of the keyboard in use (Hebrew letters for Yiddish, English, ...) -----
-            val cur = all.firstOrNull { it.id == def } ?: all.firstOrNull()
-            if (cur != null && cur.subtypeCount > 0) {
+            // The typing keyboard in use; if the default is a voice keyboard, take the first real typing keyboard.
+            fun hasTyping(im: android.view.inputmethod.InputMethodInfo) =
+                (0 until im.subtypeCount).any { im.getSubtypeAt(it).mode.let { m -> m == "keyboard" || m.isNullOrEmpty() } }
+            val cur = all.firstOrNull { it.id == def && hasTyping(it) } ?: all.firstOrNull { hasTyping(it) }
+            if (cur != null) {
                 Ui.header(a, col, "Languages")
                 val g2 = Ui.group(a, col, 0)
                 fun enabledHashes(): MutableSet<Int> {
