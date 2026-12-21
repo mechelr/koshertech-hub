@@ -68,11 +68,6 @@ object SystemUpdater {
         }
     }
 
-    /** True if Android's update service can be reached from the Hub (it can be blocked by the system's security rules). */
-    private fun serviceReachable(): Boolean = try {
-        Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
-            .invoke(null, "android.os.UpdateEngineService") != null
-    } catch (e: Throwable) { false }
 
     /** Wi-Fi (not mobile data) and enough battery. */
     private fun goodConditions(c: Context): Boolean {
@@ -87,8 +82,9 @@ object SystemUpdater {
 
     private fun apply(c: Context, build: Int, url: String, size: Long, headers: Array<String>) {
         val app = c.applicationContext
-        if (!serviceReachable()) { lastError = "the system blocked access to Android's update service"; state = "error"; return }
-        val e = engine ?: UpdateEngine().also { engine = it }
+        val e = engine ?: try { UpdateEngine().also { engine = it } } catch (x: Throwable) {
+            lastError = "update service: " + x.javaClass.simpleName + " " + (x.message ?: ""); state = "error"; return
+        }
         e.bind(object : UpdateEngineCallback() {
             override fun onStatusUpdate(status: Int, p: Float) {
                 percent = (p * 100).toInt()
@@ -107,8 +103,10 @@ object SystemUpdater {
             }
         })
         state = "downloading"; percent = 0
-        try { e.resetStatus() } catch (x: Exception) {}
-        e.applyPayload(url, 0, size, headers)
+        try { e.resetStatus() } catch (x: Throwable) {}
+        try { e.applyPayload(url, 0, size, headers) } catch (x: Throwable) {
+            lastError = "start: " + x.javaClass.simpleName + " " + (x.message ?: ""); state = "error"
+        }
     }
 
     private fun notifyReady(c: Context) {
