@@ -83,7 +83,7 @@ object SystemUpdater {
     private fun apply(c: Context, build: Int, url: String, size: Long, headers: Array<String>) {
         val app = c.applicationContext
         val e = engine ?: try { UpdateEngine().also { engine = it } } catch (x: Throwable) {
-            lastError = "update service: " + x.javaClass.simpleName + " " + (x.message ?: ""); state = "error"; return
+            lastError = "update service: " + x.javaClass.simpleName + " " + (x.message ?: "") + " [" + diag() + "]"; state = "error"; return
         }
         e.bind(object : UpdateEngineCallback() {
             override fun onStatusUpdate(status: Int, p: Float) {
@@ -126,6 +126,13 @@ object SystemUpdater {
     /** Restarts into fastbootd (KosherTech's update mode for installing system software from a computer). */
     fun restartToUpdateMode(c: Context) {
         try { (c.getSystemService(Context.POWER_SERVICE) as PowerManager).reboot("fastboot") } catch (e: Exception) { Log.w(TAG, "reboot fastboot failed", e) }
+    }
+
+    /** Short facts for support: security domain of the Hub and whether the OS has KosherTech's update rule. */
+    private fun diag(): String {
+        val dom = try { java.io.File("/proc/self/attr/current").readText().trim().trimEnd('\u0000') } catch (e: Exception) { "?" }
+        val rule = try { if (java.io.File("/system_ext/etc/selinux/system_ext_sepolicy.cil").readText().contains("KosherTech")) "rule:yes" else "rule:no" } catch (e: Exception) { "rule:?" }
+        return dom.substringAfter(":r:").substringBefore(":") + " " + rule + " os:" + installedBuild()
     }
 
     fun restart(c: Context) {
