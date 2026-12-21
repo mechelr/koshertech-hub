@@ -442,6 +442,44 @@ object Pages {
                 }
             }
             Ui.footer(a, col, "Tap a keyboard to use it.")
+
+            // ----- Languages of the keyboard in use (Hebrew letters for Yiddish, English, ...) -----
+            val cur = all.firstOrNull { it.id == def } ?: all.firstOrNull()
+            if (cur != null && cur.subtypeCount > 0) {
+                Ui.header(a, col, "Languages")
+                val g2 = Ui.group(a, col, 0)
+                fun enabledHashes(): MutableSet<Int> {
+                    val entry = (Settings.Secure.getString(cr, Settings.Secure.ENABLED_INPUT_METHODS) ?: "")
+                        .split(':').firstOrNull { it.startsWith(cur.id) } ?: return mutableSetOf()
+                    return entry.split(';').drop(1).mapNotNull { it.toIntOrNull() }.toMutableSet()
+                }
+                fun saveHashes(h: Set<Int>) {
+                    val parts = (Settings.Secure.getString(cr, Settings.Secure.ENABLED_INPUT_METHODS) ?: "")
+                        .split(':').filter { it.isNotBlank() && !it.startsWith(cur.id) }.toMutableList()
+                    parts.add(0, (listOf(cur.id) + h.map { it.toString() }).joinToString(";"))
+                    Settings.Secure.putString(cr, Settings.Secure.ENABLED_INPUT_METHODS, parts.joinToString(":"))
+                }
+                val subs = (0 until cur.subtypeCount).map { cur.getSubtypeAt(it) }
+                    .filter { it.mode == "keyboard" || it.mode.isNullOrEmpty() }
+                    .distinctBy { it.hashCode() }
+                    .sortedBy { st -> st.getDisplayName(a, cur.packageName, cur.serviceInfo.applicationInfo).toString() }
+                val on = enabledHashes()
+                if (on.isEmpty()) try { imm.getEnabledInputMethodSubtypeList(cur, true).forEach { on.add(it.hashCode()) } } catch (e: Exception) {}
+                subs.forEachIndexed { i, st ->
+                    var name = st.getDisplayName(a, cur.packageName, cur.serviceInfo.applicationInfo).toString()
+                    val loc = st.languageTag.ifEmpty { @Suppress("DEPRECATION") st.locale }
+                    if (loc.startsWith("iw") || loc.startsWith("he")) name = "$name  ·  for Yiddish too (אבג)"
+                    if (loc.startsWith("yi")) name = "Yiddish (ייִדיש)"
+                    Ui.switchRow(a, g2, null, 0, name, st.hashCode() in on, last = i == subs.size - 1) { checked ->
+                        val h = enabledHashes().ifEmpty { on.toMutableSet() }
+                        if (checked) h.add(st.hashCode()) else h.remove(st.hashCode())
+                        if (h.isEmpty()) { toast(a, "Keep at least one language"); return@switchRow }
+                        try { saveHashes(h); toast(a, if (checked) "Added: $name" else "Removed: $name") }
+                        catch (e: Exception) { toast(a, "Couldn't change") }
+                    }
+                }
+                Ui.footer(a, col, "Turn on the languages you type in. On the keyboard, hold the space bar or tap 🌐 to switch.")
+            }
         }
     }
 
