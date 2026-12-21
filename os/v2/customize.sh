@@ -227,14 +227,22 @@ say "Security rules for KosherTech system updates"
 SE="$EXT/etc/selinux/system_ext_sepolicy.cil"
 SESHA="$EXT/etc/selinux/system_ext_sepolicy_and_mapping.sha256"
 [ -f "$SE" ] || { echo "FAIL: missing $SE"; exit 1; }
-cat >> "$SE" <<'CIL'
-; KosherTech: the KosherTech Hub installs KosherTech OS updates through update_engine
-(allow priv_app update_engine_service (service_manager (find)))
-(allow priv_app update_engine (binder (call transfer)))
-(allow priv_app update_engine (fd (use)))
-(allow update_engine priv_app (binder (call transfer)))
-(allow update_engine priv_app (fd (use)))
+# Android 17 runs privileged apps in versioned domains (priv_app_36, ...): cover every one of them.
+PLAT="$SYS/etc/selinux/plat_sepolicy.cil"
+DOMS=$(grep -oE '\(type priv_app(_[0-9]+)?\)' "$PLAT" | sed 's/(type //; s/)//' | sort -u)
+[ -n "$DOMS" ] || DOMS=priv_app
+echo "privileged app domains: $(echo $DOMS)"
+echo "; KosherTech: the KosherTech Hub installs KosherTech OS updates through update_engine" >> "$SE"
+for d in $DOMS; do
+  cat >> "$SE" <<CIL
+(allow $d update_engine_service (service_manager (find)))
+(allow $d update_engine (binder (call transfer)))
+(allow $d update_engine (fd (use)))
+(allow update_engine $d (binder (call transfer)))
+(allow update_engine $d (fd (use)))
 CIL
+done
+tail -12 "$SE"
 if [ -f "$SESHA" ]; then
   echo "old checksum: $(cat "$SESHA")"
   cat "$SE" "$EXT"/etc/selinux/mapping/*.cil 2>/dev/null | sha256sum | cut -d' ' -f1 > sesha.tmp

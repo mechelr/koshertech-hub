@@ -148,9 +148,15 @@ jobs:
           for f in $F; do i=$((i+1)); sudo cat "$f" | grep -v '^(policycap ' > /tmp/cil/$i.cil; G="$G /tmp/cil/$i.cil"; done
           secilc -m -M true -G -N -c 33 -o /tmp/kt_policy -f /dev/null $G
           echo "compiled: $(stat -c %s /tmp/kt_policy) bytes"
-          sesearch --allow -s priv_app -t update_engine_service -c service_manager /tmp/kt_policy | tee /tmp/se.txt
-          grep -q find /tmp/se.txt || { echo "FAIL: rule not in the compiled policy"; exit 1; }
-          sesearch --allow -s update_engine -t priv_app -c binder /tmp/kt_policy | grep -q call || { echo "FAIL: callback rule missing"; exit 1; }
+          # The Hub runs as priv_app_36 on this Android (seen on the phone); every privileged-app domain must be covered.
+          DOMS=$(seinfo -t /tmp/kt_policy | grep -oE '\bpriv_app(_[0-9]+)?\b' | sort -u)
+          echo "privileged app domains in the policy: $(echo $DOMS)"
+          echo "$DOMS" | grep -qx priv_app_36 || echo "::warning::no priv_app_36 type in this policy"
+          for d in $DOMS; do
+            sesearch --allow -s $d -t update_engine_service -c service_manager /tmp/kt_policy | grep -q find || { echo "FAIL: $d cannot find update_engine"; exit 1; }
+            sesearch --allow -s update_engine -t $d -c binder /tmp/kt_policy | grep -q call || { echo "FAIL: update_engine cannot call back $d"; exit 1; }
+            echo "OK: $d may use update_engine"
+          done
           sudo umount c_vendor 2>/dev/null || true
           sudo umount c_system c_system_ext c_product
           echo "== Filesystems:"
