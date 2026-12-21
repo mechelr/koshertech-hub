@@ -149,6 +149,7 @@ jobs:
           curl -fsSL "https://android.googlesource.com/platform/system/update_engine/+/refs/heads/main/scripts/update_metadata_pb2.py?format=TEXT" | base64 -d > ../os/v2/update_metadata_pb2.py
           printf '%s\n' "$KT_OTA_KEY" > ota_key.pem
           openssl rsa -in ota_key.pem -pubout -out ota_key.pub 2>/dev/null
+          export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
           python3 ../os/v2/make_update.py --base "$BASE_ZIP" --image system=system.img --image system_ext=system_ext.img \
             --image product=product.img --key ota_key.pem --pub ota_key.pub --out ota
           rm -f ota_key.pem "$BASE_ZIP"
