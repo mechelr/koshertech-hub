@@ -73,7 +73,6 @@ jobs:
           tar xzf pd.tgz payload-dumper-go
           ./payload-dumper-go -l "$BASE_ZIP"
           ./payload-dumper-go -c 2 -p system,system_ext,product,vbmeta -o img "$BASE_ZIP"
-          rm -f "$BASE_ZIP"
           mv img/system.img img/system_ext.img img/product.img .
           mv img/vbmeta.img vbmeta-payload.img
           for i in system system_ext product; do file $i.img; done
@@ -140,6 +139,38 @@ jobs:
             ls -la $i.img
           done
 
+      - name: Make the KosherTech system update (signed)
+        env:
+          KT_OTA_KEY: ${{ secrets.KT_OTA_KEY }}
+        run: |
+          cd work
+          [ -n "$KT_OTA_KEY" ] || { echo "::error::KT_OTA_KEY secret missing"; exit 1; }
+          pip install -q "protobuf>=4.25" cryptography
+          curl -fsSL "https://android.googlesource.com/platform/system/update_engine/+/refs/heads/main/scripts/update_metadata_pb2.py?format=TEXT" | base64 -d > ../os/v2/update_metadata_pb2.py
+          printf '%s\n' "$KT_OTA_KEY" > ota_key.pem
+          openssl rsa -in ota_key.pem -pubout -out ota_key.pub 2>/dev/null
+          python3 ../os/v2/make_update.py --base "$BASE_ZIP" --image system=system.img --image system_ext=system_ext.img \
+            --image product=product.img --key ota_key.pem --pub ota_key.pub --out ota
+          rm -f ota_key.pem "$BASE_ZIP"
+          # End-to-end: unpack our update with an independent tool and compare with our images
+          mkdir -p chk && ./payload-dumper-go -c 2 -p system_ext,vbmeta -o chk ota/payload.bin >/dev/null
+          cmp chk/system_ext.img system_ext.img && echo "system_ext from the update = our image"
+          cmp chk/vbmeta.img vbmeta-payload.img && echo "vbmeta from the update = base vbmeta"
+          rm -rf chk
+          N=${{ github.run_number }}
+          mv ota/payload.bin KosherTechOS-$N-update.bin
+          SIZE=$(stat -c %s KosherTechOS-$N-update.bin)
+          [ $SIZE -lt 2040000000 ] || { echo "::error::update is over GitHub's 2 GB limit"; exit 1; }
+          python3 - "$N" "$SIZE" <<'PY'
+          import json, sys
+          n, size = sys.argv[1], int(sys.argv[2])
+          props = [l.strip() for l in open("ota/payload_properties.txt") if l.strip()]
+          json.dump({"build": int(n), "size": size, "properties": props,
+                     "url": f"https://github.com/mechelr/koshertech-hub/releases/download/os/KosherTechOS-{n}-update.bin"},
+                    open("ota.json", "w"), indent=1)
+          PY
+          cat ota.json
+
       - name: Package
         run: |
           cd work
@@ -177,3 +208,5 @@ jobs:
             work/KosherTechOS-${{ github.run_number }}-install.zip
             work/KosherTechOS-${{ github.run_number }}-install.sha256
             work/os-version.json
+            work/KosherTechOS-${{ github.run_number }}-update.bin
+            work/ota.json

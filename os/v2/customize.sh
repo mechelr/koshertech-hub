@@ -195,6 +195,12 @@ SC=koshertech-sysconfig.xml
     echo "    <component class=\"com.android.settings${c}\" enabled=\"false\"/>"
   done
   echo '  </component-override>'
+  # Apps Android never puts to sleep (music keeps playing with the screen off; no battery pop-ups)
+  for pkg in com.koshertech.hub com.koshertech.settings com.jtech.zemer fm.jewishmusic.application app.tfs.prod \
+             com.anthropic.claude com.shulert; do
+    echo "  <allow-in-power-save package=\"$pkg\"/>"
+    echo "  <allow-in-data-usage-save package=\"$pkg\"/>"
+  done
   echo '</config>'
 } > $SC
 put_file $SC "$SYS/etc/sysconfig/$SC"
