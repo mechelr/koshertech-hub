@@ -60,8 +60,9 @@ class MainActivity : AppCompatActivity() {
         pkgs.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null } ?: pkgs[0]
 
     private val allApps: List<AppItem> by lazy { listOf(
-        AppItem("Claude", "AI assistant", "com.anthropic.claude", 0xFFF97316.toInt(), ""),
-        AppItem("Zing", "Music · Streaming", "fm.jewishmusic.application", 0xFF8B5CF6.toInt(), ""),
+        // Claude and Zing as locked web apps for now (only their own sites open), until their app files are added.
+        AppItem("Claude", "AI assistant", "https://claude.ai/", 0xFFF97316.toInt(), "", "web"),
+        AppItem("Zing", "Music · Streaming", "https://home.zingmusic.app/", 0xFF8B5CF6.toInt(), "", "web"),
         AppItem("Zemer", "Music · Jewish songs", "com.jtech.zemer", 0xFFF59E0B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/latest/zemer.apk"),
         AppItem("24Six", "Music · Jewish streaming", "app.tfs.prod", 0xFFE11D48.toInt(), ""),
