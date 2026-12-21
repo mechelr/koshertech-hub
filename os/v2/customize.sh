@@ -127,9 +127,20 @@ D=default-permissions-koshertech.xml
     for p in $RUNTIME; do grep -qx "$p" $a.perms && echo "    <permission name=\"$p\" fixed=\"false\"/>"; done
     echo "  </exception>"
   done
+  echo '  <exception package="com.jtech.zemer">'
+  echo '    <permission name="android.permission.POST_NOTIFICATIONS" fixed="false"/>'
+  echo '    <permission name="android.permission.READ_MEDIA_AUDIO" fixed="false"/>'
+  echo '  </exception>'
   echo '</exceptions>'
 } > $D
 put_file $D "$SYS/etc/default-permissions/$D"
+
+# ---------- Approved apps built into the OS ----------
+# Built-in apps count as part of the system, so Android's never-sleep list applies to them (an app installed
+# later is ignored by that list). They still update normally; an update keeps them built-in.
+say "Adding approved apps (built in)"
+put_file "$REPO/zemer.apk" "$PROD/app/Zemer/Zemer.apk"
+ls -la "$PROD/app/Zemer"
 
 # ---------- Take out the apps we don't want ----------
 say "Removing apps"
