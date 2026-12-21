@@ -3,7 +3,7 @@
 
 part0 (plays once, 2.4 s): a light ring draws itself, the hexagon mark traces in,
 the glass tile settles behind it, the wordmark rises in letter by letter.
-part1 (loops, 2 s, seamless): the aura breathes and a soft light sweeps across the tile.
+part1 (loops, 2 s, seamless): the hexagon spins a full 360, then a soft light sweeps across the tile; the aura breathes.
 """
 import math, os, sys, shutil
 import numpy as np
@@ -62,7 +62,12 @@ def tile_image(scale, alpha, sweep):
 HEX_R = 46 * S
 HEX = [(CX + HEX_R * math.cos(math.radians(-90 + 60 * i)), CY + HEX_R * math.sin(math.radians(-90 + 60 * i))) for i in range(7)]
 
-def hex_partial(frac):
+def hex_points(angle_deg):
+    return [(CX + HEX_R * math.cos(math.radians(-90 + angle_deg + 60 * i)),
+             CY + HEX_R * math.sin(math.radians(-90 + angle_deg + 60 * i))) for i in range(7)]
+
+def hex_partial(frac, angle_deg=0.0):
+    HEX = hex_points(angle_deg)
     if frac <= 0: return []
     seglen = [math.dist(HEX[i], HEX[i + 1]) for i in range(6)]
     total, want, pts = sum(seglen), sum(seglen) * frac, [HEX[0]]
@@ -120,7 +125,7 @@ def compose(t_intro, loop_phase):
         sc = 0.82 + 0.18 * ease_back(tp)
         sweep = None
         if looping:
-            sweep = -0.3 + 1.6 * seg(loop_phase, 0.15, 0.75)   # one gentle sweep per loop
+            sweep = -0.3 + 1.6 * seg(loop_phase, 0.62, 0.98)   # light sweep right after the spin
         timg = tile_image(sc, ease_out(tp), sweep)
         # soft shadow / glow under the tile
         sh = Image.new("RGBA", timg.size, (40, 90, 255, 0)); sh.putalpha(timg.getchannel("A").point(lambda v: int(v * 0.55)))
@@ -129,7 +134,8 @@ def compose(t_intro, loop_phase):
 
     # 3) hexagon mark traces in (white, glowing)
     hp = ease_io(seg(t, 0.45, 1.35))
-    pts = hex_partial(hp)
+    spin = 360.0 * ease_io(seg(loop_phase, 0.05, 0.6)) if looping else 0.0   # full turn each loop
+    pts = hex_partial(hp, spin)
     if len(pts) > 1:
         sd.line(pts, fill=(255, 255, 255, 255), width=int(7 * S), joint="curve")
         gd.line(pts, fill=(180, 215, 255, 200), width=int(16 * S), joint="curve")
