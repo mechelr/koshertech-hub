@@ -201,9 +201,38 @@ SC=koshertech-sysconfig.xml
     echo "  <allow-in-power-save package=\"$pkg\"/>"
     echo "  <allow-in-data-usage-save package=\"$pkg\"/>"
   done
+  # Our apps may use Android's system interfaces (needed for the system-update service)
+  echo '  <hidden-api-whitelisted-app package="com.koshertech.hub"/>'
+  echo '  <hidden-api-whitelisted-app package="com.koshertech.settings"/>'
   echo '</config>'
 } > $SC
 put_file $SC "$SYS/etc/sysconfig/$SC"
+
+# ---------- Security rules: the Hub may use Android's update service ----------
+# Android only lets Google's own app talk to update_engine. KosherTech OS updates are installed by the
+# KosherTech Hub (a privileged system app), so the system_ext security policy allows it too. Changing the
+# policy's checksum makes the phone compile the policy at start-up instead of using the prebuilt copy.
+say "Security rules for KosherTech system updates"
+SE="$EXT/etc/selinux/system_ext_sepolicy.cil"
+SESHA="$EXT/etc/selinux/system_ext_sepolicy_and_mapping.sha256"
+[ -f "$SE" ] || { echo "FAIL: missing $SE"; exit 1; }
+cat >> "$SE" <<'CIL'
+; KosherTech: the KosherTech Hub installs KosherTech OS updates through update_engine
+(allow priv_app update_engine_service (service_manager (find)))
+(allow priv_app update_engine (binder (call transfer)))
+(allow priv_app update_engine (fd (use)))
+(allow update_engine priv_app (binder (call transfer)))
+(allow update_engine priv_app (fd (use)))
+CIL
+if [ -f "$SESHA" ]; then
+  echo "old checksum: $(cat "$SESHA")"
+  cat "$SE" "$EXT"/etc/selinux/mapping/*.cil 2>/dev/null | sha256sum | cut -d' ' -f1 > sesha.tmp
+  cat sesha.tmp > "$SESHA"      # same file, so its label stays
+  echo "new checksum: $(cat "$SESHA")"
+else
+  echo "::warning::no $SESHA (policy is always compiled on the phone)"
+fi
+getfattr -n security.selinux "$SE" "$SESHA" 2>/dev/null || true
 
 # ---------- System settings ----------
 say "System settings (USB debugging locked off, one user)"

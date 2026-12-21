@@ -33,7 +33,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y e2fsprogs attr jq unzip zip android-sdk-libsparse-utils
+          sudo apt-get install -y e2fsprogs attr jq unzip zip android-sdk-libsparse-utils secilc setools erofs-utils
           AAPT2=$(ls -d $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
           echo "AAPT2=$AAPT2" >> $GITHUB_ENV
           sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup || true
@@ -72,9 +72,10 @@ jobs:
           gh release download -R ssut/payload-dumper-go -p '*linux_amd64.tar.gz' -O pd.tgz
           tar xzf pd.tgz payload-dumper-go
           ./payload-dumper-go -l "$BASE_ZIP"
-          ./payload-dumper-go -c 2 -p system,system_ext,product,vbmeta -o img "$BASE_ZIP"
+          ./payload-dumper-go -c 2 -p system,system_ext,product,vbmeta,vendor -o img "$BASE_ZIP"
           mv img/system.img img/system_ext.img img/product.img .
           mv img/vbmeta.img vbmeta-payload.img
+          mv img/vendor.img vendor.img
           for i in system system_ext product; do file $i.img; done
           # Verification flags of the base (3 = off). Stage 2 turns verification off either way.
           python3 -c "import struct;d=open('vbmeta-payload.img','rb').read(256);print('vbmeta magic',d[:4],'flags',struct.unpack('>I',d[120:124])[0])"
@@ -129,6 +130,24 @@ jobs:
             echo "$m: $c"; n=$((n+c))
           done
           [ "$n" = 0 ] || { echo "FAIL: unlabeled files"; exit 1; }
+          echo "== Security policy: compile it exactly like the phone does at start-up"
+          mkdir -p c_vendor
+          sudo mount -o loop,ro -t erofs vendor.img c_vendor 2>/dev/null || { sudo rm -rf c_vendor; mkdir c_vendor; sudo fsck.erofs --extract=c_vendor vendor.img; }
+          VV=$(cat c_vendor/etc/selinux/plat_sepolicy_vers.txt); echo "vendor policy version $VV"
+          F=""
+          for f in "$S/etc/selinux/plat_sepolicy.cil" "$S/etc/selinux/mapping/$VV.cil" "$S/etc/selinux/mapping/$VV.compat.cil" \
+                   c_system_ext/etc/selinux/system_ext_sepolicy.cil c_system_ext/etc/selinux/mapping/$VV.cil \
+                   c_product/etc/selinux/product_sepolicy.cil c_product/etc/selinux/mapping/$VV.cil \
+                   c_vendor/etc/selinux/plat_pub_versioned.cil c_vendor/etc/selinux/vendor_sepolicy.cil; do
+            [ -f "$f" ] && F="$F $f"
+          done
+          echo "policy files:$F"
+          sudo secilc -m -M true -G -N -c 33 -o /tmp/kt_policy -f /dev/null $F
+          echo "compiled: $(stat -c %s /tmp/kt_policy) bytes"
+          sesearch --allow -s priv_app -t update_engine_service -c service_manager /tmp/kt_policy | tee /tmp/se.txt
+          grep -q find /tmp/se.txt || { echo "FAIL: rule not in the compiled policy"; exit 1; }
+          sesearch --allow -s update_engine -t priv_app -c binder /tmp/kt_policy | grep -q call || { echo "FAIL: callback rule missing"; exit 1; }
+          sudo umount c_vendor 2>/dev/null || true
           sudo umount c_system c_system_ext c_product
           echo "== Filesystems:"
           for i in system system_ext product; do

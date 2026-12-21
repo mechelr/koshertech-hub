@@ -579,7 +579,15 @@ class MainActivity : AppCompatActivity() {
             if (url != null) downloadAndInstall(url) else { manualCheck = true; setChecking(); checkForUpdate(); checkSystemUpdate() }
             Toast.makeText(this, if (url != null) "Downloading update…" else "Checking for updates…", Toast.LENGTH_SHORT).show()
         }
-        row(g5, R.drawable.ic_x_mirror, 0xFF5E5CE6.toInt(), "Morning Mirror", last = true) { pick { startActivity(Intent(this, MirrorActivity::class.java)) } }
+        row(g5, R.drawable.ic_x_mirror, 0xFF5E5CE6.toInt(), "Morning Mirror") { pick { startActivity(Intent(this, MirrorActivity::class.java)) } }
+        row(g5, R.drawable.ic_x_download, 0xFF636366.toInt(), "Restart to Update Mode", last = true) {
+            pick { requirePin {
+                AlertDialog.Builder(this).setTitle("Restart to update mode?")
+                    .setMessage("The phone restarts into fastbootd so KosherTech system software can be installed from a computer. Choose \"Reboot system now\" on the phone to come back.")
+                    .setPositiveButton("Restart") { _, _ -> SystemUpdater.restartToUpdateMode(this) }
+                    .setNegativeButton("Cancel", null).show()
+            } }
+        }
         footer("KosherTech Hub " + installedVersionName())
 
         dlg.setContentView(outer)
@@ -1244,7 +1252,7 @@ class MainActivity : AppCompatActivity() {
                     "downloading" -> "Downloading KosherTech OS update in the background…"
                     "ready" -> "KosherTech OS update ready — restart to finish."
                     "uptodate" -> "KosherTech OS is up to date."
-                    "error" -> "Couldn't check for a system update."
+                    "error" -> "Couldn't check for a system update: " + SystemUpdater.lastError
                     else -> null
                 }
                 if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()

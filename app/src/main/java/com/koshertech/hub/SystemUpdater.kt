@@ -35,6 +35,7 @@ object SystemUpdater {
     @Volatile var state = "idle"        // idle, checking, downloading, ready, error, uptodate
     @Volatile var percent = 0
     @Volatile var available: Int = 0
+    @Volatile var lastError = ""
     private var engine: UpdateEngine? = null
 
     private fun prefs(c: Context) = c.getSharedPreferences("ktsysupdate", Context.MODE_PRIVATE)
@@ -46,9 +47,11 @@ object SystemUpdater {
     /** Checks the server; if a newer KosherTech OS exists and conditions are OK, installs it in the background. */
     fun checkAndInstall(c: Context, manual: Boolean = false) {
         if (!supported(c) || state == "downloading" || state == "ready") return
-        state = "checking"
+        state = "checking"; lastError = ""
         try {
-            val j = JSONObject(get(OTA_JSON))
+            val j = try { JSONObject(get(OTA_JSON)) } catch (e: Exception) {
+                lastError = "no connection to the update server (" + e.javaClass.simpleName + ")"; state = "error"; return
+            }
             val build = j.optInt("build", 0)
             available = build
             if (build <= installedBuild()) { state = "uptodate"; return }
@@ -59,8 +62,17 @@ object SystemUpdater {
             val props = j.getJSONArray("properties")
             val headers = Array(props.length()) { props.getString(it) }
             apply(c, build, url, size, headers)
-        } catch (e: Exception) { Log.w(TAG, "check failed", e); state = "error" }
+        } catch (e: Throwable) {
+            Log.w(TAG, "check failed", e); state = "error"
+            if (lastError.isEmpty()) lastError = e.javaClass.simpleName + ": " + (e.message ?: "")
+        }
     }
+
+    /** True if Android's update service can be reached from the Hub (it can be blocked by the system's security rules). */
+    private fun serviceReachable(): Boolean = try {
+        Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java)
+            .invoke(null, "android.os.UpdateEngineService") != null
+    } catch (e: Throwable) { false }
 
     /** Wi-Fi (not mobile data) and enough battery. */
     private fun goodConditions(c: Context): Boolean {
@@ -75,6 +87,7 @@ object SystemUpdater {
 
     private fun apply(c: Context, build: Int, url: String, size: Long, headers: Array<String>) {
         val app = c.applicationContext
+        if (!serviceReachable()) { lastError = "the system blocked access to Android's update service"; state = "error"; return }
         val e = engine ?: UpdateEngine().also { engine = it }
         e.bind(object : UpdateEngineCallback() {
             override fun onStatusUpdate(status: Int, p: Float) {
@@ -90,7 +103,7 @@ object SystemUpdater {
             override fun onPayloadApplicationComplete(errorCode: Int) {
                 if (errorCode == 0 || errorCode == 52 /* already applied, needs restart */) {
                     state = "ready"; prefs(app).edit().putInt("applied_build", build).apply(); notifyReady(app)
-                } else { state = "error"; Log.w(TAG, "update failed: $errorCode") }
+                } else { state = "error"; lastError = "update failed (code $errorCode)"; Log.w(TAG, "update failed: $errorCode") }
             }
         })
         state = "downloading"; percent = 0
@@ -110,6 +123,11 @@ object SystemUpdater {
                 .setOngoing(false).build()
             nm.notify(9301, n)
         } catch (e: Exception) {}
+    }
+
+    /** Restarts into fastbootd (KosherTech's update mode for installing system software from a computer). */
+    fun restartToUpdateMode(c: Context) {
+        try { (c.getSystemService(Context.POWER_SERVICE) as PowerManager).reboot("fastboot") } catch (e: Exception) { Log.w(TAG, "reboot fastboot failed", e) }
     }
 
     fun restart(c: Context) {
