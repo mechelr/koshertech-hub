@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title KosherTech OS - install
+title KosherTech OS - stage 2 (KosherTech)
 echo.
 echo ===== KosherTech OS - stage 2 =====
 echo.

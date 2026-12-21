@@ -4,8 +4,8 @@ name: Build KosherTech OS v2 (Jelly Star)
 # tested on stock firmware V01.00.04) + KosherTech built into its system, system_ext and product
 # images. Boot, kernel, vendor and recovery stay exactly as the base release ships them.
 #
-# Install: stage 1 = the base release, installed as its own guide says (boot images + sideload).
-#          stage 2 = this build's images, flashed from fastbootd by flash-koshertech.bat.
+# Install: stage 1 = the base release (install-stage1-lineage.bat: boot images + sideload).
+#          stage 2 = this build's images, flashed from fastbootd (install-stage2-koshertech.bat).
 # Output (release "os"): KosherTechOS-<n>-install.zip
 
 on:
@@ -148,14 +148,16 @@ jobs:
           mkdir $P
           for i in system system_ext product; do img2simg $i.img $P/KosherTechOS-$i.img; rm $i.img; done
           cp vbmeta-payload.img $P/KosherTechOS-vbmeta.img
-          cp ../os/v2/flash-koshertech.bat $P/
-          sed -i 's/$/\r/' $P/flash-koshertech.bat
+          cp ../os/v2/install-stage1-lineage.bat ../os/v2/install-stage2-koshertech.bat $P/
+          sed -i 's/$/\r/' $P/*.bat
           {
             echo "KosherTech OS v2, build $N"
             echo "Base: LineageOS for Jelly Star, release $BASE_TAG ($BASE_ZIP)"
             echo "Google: MindTheGapps $(cat gapps.txt)"
             echo
-            echo "Stage 2 only. Stage 1 (the base release $BASE_TAG) must be installed first."
+            echo "Stage 1: put the base release files (boot.img, vendor_boot.img, dtbo.img, vbmeta.img, $BASE_ZIP)"
+            echo "         in this folder and run install-stage1-lineage.bat with the phone on the FASTBOOT screen."
+            echo "Stage 2: run install-stage2-koshertech.bat with the phone on the fastbootd screen."
           } | sed 's/$/\r/' > $P/README.txt
           (cd $P && sha256sum * > SHA256SUMS)
           zip -6 -r $P-install.zip $P

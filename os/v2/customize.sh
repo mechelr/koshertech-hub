@@ -139,7 +139,8 @@ REMOVE="Jelly Browser2 Chrome Trebuchet TrebuchetQuickStep Launcher3 Launcher3Qu
   Wellbeing WellbeingPrebuilt Velvet AndroidAutoStub AndroidAutoStubPrebuilt PhotoTable LiveWallpapersPicker
   ThemePicker WallpaperPicker2 BasicDreams Profiles EasterEgg HTMLViewer Backgrounds Camelot MarkupGoogle
   MarkupGoogle_v2 ThemesStub GoogleRestore GooglePartnerSetup DeviceAsWebcam DynamicSystemInstallationService
-  Tag QuickAccessWallet AccessibilityMenu AvatarPicker PrivateSpace SettingsIntelligence talkback"
+  Tag QuickAccessWallet AccessibilityMenu AvatarPicker PrivateSpace SettingsIntelligence talkback
+  FMRadio FmRecordingsProvider ApertureLensLauncher"
 # The setup wizard only goes if Android's own "Provision" app is there to finish first-start setup.
 if find "$SYS" "$EXT" "$PROD" -maxdepth 2 -type d -name Provision | grep -q .; then
   REMOVE="$REMOVE LineageSetupWizard"
