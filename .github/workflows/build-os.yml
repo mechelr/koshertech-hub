@@ -98,7 +98,7 @@ jobs:
           KT_OTA_KEY: ${{ secrets.KT_OTA_KEY }}
         run: |
           cd work
-          sudo -E bash ../os/v2/customize.sh "$GITHUB_WORKSPACE" "${{ github.run_number }}"
+          sudo AAPT2="$AAPT2" KT_OTA_KEY="$KT_OTA_KEY" bash ../os/v2/customize.sh "$GITHUB_WORKSPACE" "${{ github.run_number }}"
 
       - name: Safety checks
         run: |

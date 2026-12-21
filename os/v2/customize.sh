@@ -154,6 +154,20 @@ for name in $REMOVE; do
   done
 done
 
+# Google extras, found by package name (their folder names change between releases)
+REMOVE_PKGS="com.google.android.googlequicksearchbox com.google.android.marvin.talkback com.google.android.gm.exchange
+  com.google.android.apps.wellbeing com.google.android.setupwizard com.google.android.apps.restore
+  com.google.android.partnersetup com.google.android.markup com.google.android.projection.gearhead"
+for p in "$SYS" "$EXT" "$PROD"; do
+  for apk in "$p"/app/*/*.apk "$p"/priv-app/*/*.apk; do
+    [ -f "$apk" ] || continue
+    pkg=$("$AAPT2" dump packagename "$apk" 2>/dev/null || true)
+    for r in $REMOVE_PKGS; do
+      if [ "$pkg" = "$r" ]; then echo "  removing $pkg (${apk#m_})"; rm -rf "$(dirname "$apk")"; fi
+    done
+  done
+done
+
 # ---------- Android's Settings app: only the pieces the phone itself needs stay ----------
 say "Hiding Android Settings pages"
 SC=koshertech-sysconfig.xml
@@ -185,11 +199,21 @@ SC=koshertech-sysconfig.xml
 put_file $SC "$SYS/etc/sysconfig/$SC"
 
 # ---------- System settings ----------
-say "System settings (USB debugging locked off, one user, no setup wizard)"
-KEYS="ro.koshertech.os ro.koshertech.os_build ro.adb.secure ro.secure ro.debuggable persist.sys.usb.config fw.max_users fw.show_multiuserui ro.setupwizard.mode"
+say "System settings (USB debugging locked off, one user)"
+KEYS="ro.koshertech.os ro.koshertech.os_build ro.adb.secure ro.secure ro.debuggable persist.sys.usb.config fw.max_users fw.show_multiuserui"
+# Edit a file in place WITHOUT losing its SELinux label (sed -i writes a new file, which has none:
+# an unlabeled build.prop is enough to stop Android from starting).
+edit_keep_label() {   # file, sed expression
+  local f=$1 lab
+  lab=$(getfattr --only-values -n security.selinux "$f" 2>/dev/null || true)
+  [ -n "$lab" ] || lab=$LABEL
+  sed -i "$2" "$f"
+  chown root:root "$f"; chmod 644 "$f"
+  setfattr -n security.selinux -v "$lab" "$f"
+}
 for f in "$SYS/build.prop" "$SYS/etc/prop.default" "$EXT/etc/build.prop" "$PROD/etc/build.prop"; do
   [ -f "$f" ] || continue
-  for k in $KEYS; do sed -i "/^${k//./\\.}=/d" "$f"; done
+  for k in $KEYS; do edit_keep_label "$f" "/^${k//./\\.}=/d"; done
 done
 printf '%s\n' "" "# KosherTech OS" \
   "ro.koshertech.os=2" \
@@ -199,8 +223,8 @@ printf '%s\n' "" "# KosherTech OS" \
   "ro.debuggable=0" \
   "persist.sys.usb.config=mtp" \
   "fw.max_users=1" \
-  "fw.show_multiuserui=0" \
-  "ro.setupwizard.mode=DISABLED" >> "$SYS/build.prop"
+  "fw.show_multiuserui=0" >> "$SYS/build.prop"
+getfattr -n security.selinux "$SYS/build.prop"
 tail -12 "$SYS/build.prop"
 
 # ---------- KosherTech update key ----------
