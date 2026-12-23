@@ -29,6 +29,7 @@
 
     <!-- See every installed keyboard (Android hides other apps otherwise) -->
     <queries>
+        <package android:name="org.lineageos.jellystar.ledbelt" />
         <intent>
             <action android:name="android.view.InputMethod" />
         </intent>

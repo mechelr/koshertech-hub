@@ -399,6 +399,30 @@ object Pages {
                 try { um.nightMode = if (on) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO } catch (e: Exception) { toast(a, "Couldn't change") }
             }
 
+            // ----- Jelly Star back light (the LED strip on the back) -----
+            val ledPkg = "org.lineageos.jellystar.ledbelt"
+            val hasLed = try { a.packageManager.getPackageInfo(ledPkg, 0); true } catch (e: Exception) { false }
+            if (hasLed) {
+                fun ledLevel(): Int = try {
+                    (Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+                        .invoke(null, "persist.sys.jellystar.ledbelt") as String).trim().toIntOrNull() ?: 0
+                } catch (e: Exception) { 0 }
+                Ui.header(a, col, "Back Light (LED)")
+                val gl = Ui.group(a, col, 0)
+                Ui.switchRow(a, gl, null, 0, "Back Light", ledLevel() > 0) { on ->
+                    if ((ledLevel() > 0) == on) return@switchRow
+                    try {
+                        a.sendBroadcast(Intent("$ledPkg.action.TOGGLE").setClassName(ledPkg, "$ledPkg.LedBeltToggleReceiver"))
+                        toast(a, if (on) "Back light on" else "Back light off")
+                    } catch (e: Exception) { toast(a, "Couldn't change") }
+                }
+                Ui.row(a, gl, null, 0, "Light Effects", sub = "Brightness, notification pulse, charging and call lights", last = true) {
+                    try { a.startActivity(Intent().setClassName(ledPkg, "$ledPkg.LedBeltActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    catch (e: Exception) { toast(a, "Not available") }
+                }
+                Ui.footer(a, col, "Turns the light strip on the back of the phone on or off. To stop it lighting up for notifications, charging or calls, turn those off in Light Effects.")
+            }
+
             Ui.header(a, col, "Text Size")
             val g3 = Ui.group(a, col, 0)
             val scales = listOf("Small" to 0.85f, "Default" to 1.0f, "Large" to 1.15f, "Largest" to 1.3f)
