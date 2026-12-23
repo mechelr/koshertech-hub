@@ -287,9 +287,20 @@ say "Update key"
 if [ -n "${KT_OTA_KEY:-}" ]; then
   printf '%s\n' "$KT_OTA_KEY" > ota_key.pem
   openssl rsa -in ota_key.pem -pubout -out update-payload-key.pub.pem 2>/dev/null
+  # Android's update service trusts /system/etc/security/otacerts.zip FIRST (the key file is only used if that zip is missing),
+  # so the base system's certificate must be replaced with ours or every KosherTech update fails with code 26.
+  openssl req -new -x509 -key ota_key.pem -sha256 -days 10950 -subj "/CN=KosherTech OS Updates/O=KosherTech" -out kt_ota.x509.pem
   rm -f ota_key.pem
+  rm -rf otacerts_tmp && mkdir otacerts_tmp && cp kt_ota.x509.pem otacerts_tmp/koshertech.x509.pem
+  (cd otacerts_tmp && rm -f ../otacerts.zip && zip -q -X ../otacerts.zip koshertech.x509.pem)
+  echo "base otacerts.zip:"; unzip -l "$SYS/etc/security/otacerts.zip" 2>/dev/null || echo "  (none)"
+  put_file otacerts.zip "$SYS/etc/security/otacerts.zip"
   put_file update-payload-key.pub.pem "$SYS/etc/update_engine/update-payload-key.pub.pem"
-  echo "KosherTech update key built in"
+  # Check: the certificate in the image carries the same public key as the signing key
+  a=$(unzip -p "$SYS/etc/security/otacerts.zip" koshertech.x509.pem | openssl x509 -pubkey -noout | openssl pkey -pubin -outform DER | sha256sum)
+  b=$(openssl pkey -pubin -in update-payload-key.pub.pem -outform DER | sha256sum)
+  [ "$a" = "$b" ] || { echo "::error::otacerts certificate does not match the update key"; exit 1; }
+  echo "KosherTech update key + otacerts.zip built in (key check OK)"
 else
   echo "::warning::No KT_OTA_KEY secret: this build will not accept KosherTech system updates"
 fi
