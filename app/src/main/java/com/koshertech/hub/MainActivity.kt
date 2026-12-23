@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try { SystemUpdater.resume(applicationContext) } catch (e: Throwable) {}
         setContentView(R.layout.activity_main)
 
         ZmanimInfo.load(this)
@@ -1246,9 +1247,11 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("Restart now") { _, _ -> SystemUpdater.restart(this) }
                 .setNegativeButton("Later", null).show(); return
         }
+        if (SystemUpdater.state == "downloading") { showUpdateProgress(); return }
         Thread {
             SystemUpdater.checkAndInstall(applicationContext, manual = true)
             runOnUiThread {
+                if (SystemUpdater.state == "downloading") { showUpdateProgress(); return@runOnUiThread }
                 val msg = when (SystemUpdater.state) {
                     "downloading" -> "Downloading KosherTech OS update in the background…"
                     "ready" -> "KosherTech OS update ready — restart to finish."
@@ -1263,6 +1266,33 @@ class MainActivity : AppCompatActivity() {
                 } else if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
             }
         }.start()
+    }
+
+    /** A box with a live progress bar while KosherTech OS updates. */
+    private fun showUpdateProgress() {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0) }
+        val pct = TextView(this).apply { textSize = 28f; setTypeface(typeface, android.graphics.Typeface.BOLD) }
+        val bar = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100 }
+        val info = TextView(this).apply { textSize = 14f; setPadding(0, pad / 2, 0, 0) }
+        box.addView(pct); box.addView(bar); box.addView(info)
+        val dlg = androidx.appcompat.app.AlertDialog.Builder(this).setTitle("KosherTech OS update").setView(box)
+            .setPositiveButton("Hide", null).show()
+        val h = android.os.Handler(mainLooper)
+        val tick = object : Runnable {
+            override fun run() {
+                if (!dlg.isShowing) return
+                when (SystemUpdater.state) {
+                    "ready" -> { dlg.dismiss(); checkSystemUpdate(); return }
+                    "error" -> { pct.text = "Stopped"; info.text = SystemUpdater.lastError; bar.progress = 0; return }
+                }
+                pct.text = "${SystemUpdater.percent}%"
+                bar.progress = SystemUpdater.percent
+                info.text = (SystemUpdater.phase.ifEmpty { "Downloading" }) + "… You can keep using your phone; this keeps going in the background."
+                h.postDelayed(this, 1000)
+            }
+        }
+        tick.run()
     }
 
     private var manualCheck = false

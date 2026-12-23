@@ -85,28 +85,96 @@ object SystemUpdater {
         val e = engine ?: try { UpdateEngine().also { engine = it } } catch (x: Throwable) {
             lastError = "update service: " + x.javaClass.simpleName + " " + (x.message ?: "") + " [" + diag() + "]"; state = "error"; return
         }
-        e.bind(object : UpdateEngineCallback() {
-            override fun onStatusUpdate(status: Int, p: Float) {
-                percent = (p * 100).toInt()
-                when (status) {
-                    UpdateEngine.UpdateStatusConstants.DOWNLOADING, UpdateEngine.UpdateStatusConstants.VERIFYING,
-                    UpdateEngine.UpdateStatusConstants.FINALIZING -> state = "downloading"
-                    UpdateEngine.UpdateStatusConstants.UPDATED_NEED_REBOOT -> {
-                        state = "ready"; prefs(app).edit().putInt("applied_build", build).apply(); notifyReady(app)
-                    }
-                }
-            }
-            override fun onPayloadApplicationComplete(errorCode: Int) {
-                if (errorCode == 0 || errorCode == 52 /* already applied, needs restart */) {
-                    state = "ready"; prefs(app).edit().putInt("applied_build", build).apply(); notifyReady(app)
-                } else { state = "error"; lastError = "update failed (code $errorCode)"; Log.w(TAG, "update failed: $errorCode") }
-            }
-        })
-        state = "downloading"; percent = 0
+        bindIfNeeded(app, e)
+        if (state == "downloading") return          // already downloading (picked up after the Hub restarted)
+        pendingBuild = build
+        state = "downloading"; percent = 0; phase = "Downloading"
+        notifyProgress(app)
         try { e.resetStatus() } catch (x: Throwable) {}
         try { e.applyPayload(url, 0, size, headers) } catch (x: Throwable) {
-            lastError = "start: " + x.javaClass.simpleName + " " + (x.message ?: ""); state = "error"
+            if ((x.message ?: "").contains("progress", true)) { state = "downloading"; return }   // one is already running
+            lastError = "start: " + x.javaClass.simpleName + " " + (x.message ?: ""); state = "error"; cancelProgress(app)
         }
+    }
+
+    @Volatile var phase = ""
+    @Volatile private var pendingBuild = 0
+    private var bound = false
+    private var lastShown = -1
+
+    /** Listens to Android's update service; it reports the current status right away, so progress resumes after a Hub restart. */
+    private fun bindIfNeeded(app: Context, e: UpdateEngine) {
+        if (bound) return
+        bound = try {
+            e.bind(object : UpdateEngineCallback() {
+                override fun onStatusUpdate(status: Int, p: Float) {
+                    percent = (p * 100).toInt().coerceIn(0, 100)
+                    when (status) {
+                        UpdateEngine.UpdateStatusConstants.DOWNLOADING -> { state = "downloading"; phase = "Downloading" }
+                        UpdateEngine.UpdateStatusConstants.VERIFYING -> { state = "downloading"; phase = "Checking the update" }
+                        UpdateEngine.UpdateStatusConstants.FINALIZING -> { state = "downloading"; phase = "Finishing up" }
+                        UpdateEngine.UpdateStatusConstants.UPDATED_NEED_REBOOT -> { markReady(app); return }
+                        else -> return
+                    }
+                    if (percent != lastShown) { lastShown = percent; notifyProgress(app) }
+                }
+                override fun onPayloadApplicationComplete(errorCode: Int) {
+                    if (errorCode == 0 || errorCode == 52 /* already applied, needs restart */) markReady(app)
+                    else {
+                        state = "error"; lastError = "update failed (code $errorCode)"; Log.w(TAG, "update failed: $errorCode")
+                        cancelProgress(app); notifyFailed(app)
+                    }
+                }
+            })
+            true
+        } catch (x: Throwable) { Log.w(TAG, "bind failed", x); false }
+    }
+
+    private fun markReady(app: Context) {
+        state = "ready"; percent = 100
+        val b = if (pendingBuild > 0) pendingBuild else prefs(app).getInt("applied_build", 0)
+        if (b > 0) prefs(app).edit().putInt("applied_build", b).apply()
+        cancelProgress(app); notifyReady(app)
+    }
+
+    /** At Hub start: if Android is already installing a KosherTech update, show its progress again. */
+    fun resume(c: Context) {
+        if (!supported(c)) return
+        val app = c.applicationContext
+        try { bindIfNeeded(app, engine ?: UpdateEngine().also { engine = it }) } catch (x: Throwable) {}
+    }
+
+    private const val CH_PROGRESS = "kt_os_progress"
+    private const val ID_PROGRESS = 9302
+
+    private fun notifyProgress(c: Context) {
+        try {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(
+                NotificationChannel(CH_PROGRESS, "System update progress", NotificationManager.IMPORTANCE_LOW))
+            val n = (if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CH_PROGRESS) else android.app.Notification.Builder(c))
+                .setSmallIcon(R.drawable.ic_logo)
+                .setContentTitle("KosherTech OS update · $percent%")
+                .setContentText(if (phase == "Downloading") "Downloading in the background. You can keep using your phone." else "$phase…")
+                .setProgress(100, percent, false)
+                .setOngoing(true).setOnlyAlertOnce(true).build()
+            nm.notify(ID_PROGRESS, n)
+        } catch (e: Exception) {}
+    }
+
+    private fun cancelProgress(c: Context) {
+        try { (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ID_PROGRESS) } catch (e: Exception) {}
+    }
+
+    private fun notifyFailed(c: Context) {
+        try {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "System updates", NotificationManager.IMPORTANCE_DEFAULT))
+            val n = (if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CH) else android.app.Notification.Builder(c))
+                .setSmallIcon(R.drawable.ic_logo).setContentTitle("KosherTech update didn't finish")
+                .setContentText("It will try again later. ($lastError)").build()
+            nm.notify(9303, n)
+        } catch (e: Exception) {}
     }
 
     private fun notifyReady(c: Context) {
