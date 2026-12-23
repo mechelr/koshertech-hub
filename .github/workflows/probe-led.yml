@@ -15,7 +15,7 @@ jobs:
           mkdir w && cd w
           gh release download 20261212 -R osquera/lineageos_unihertz_jellystar -p 'lineage-*.zip'
           gh release download -R ssut/payload-dumper-go -p '*linux_amd64.tar.gz' -O pd.tgz && tar xzf pd.tgz payload-dumper-go
-          ./payload-dumper-go -c 2 -p system,system_ext,product,vendor,odm -o img lineage-*.zip 2>&1 | tail -3
+          ./payload-dumper-go -c 2 -p system,system_ext,product,vendor -o img lineage-*.zip 2>&1 | tail -3
           ls -la img
       - name: Look
         run: |
