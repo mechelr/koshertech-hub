@@ -19,6 +19,7 @@ jobs:
           ls -la img
       - name: Look
         run: |
+          set +e +o pipefail
           cd w/img
           AAPT2=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
           for p in system system_ext product; do mkdir -p m_$p; sudo mount -o ro,loop $p.img m_$p || true; done
@@ -26,13 +27,17 @@ jobs:
           echo "=== apps with led/light/parts/device/unihertz in path"
           sudo find m_* x_* -name '*.apk' 2>/dev/null | grep -i -E "led|light|part|device|unihertz|jelly|setting" 
           echo "=== manifests"
-          for a in $(sudo find m_* x_* -name '*.apk' 2>/dev/null | grep -i -E "led|light|part|device|unihertz|jelly"); do
+          for a in $(sudo find m_* x_* -name '*.apk' 2>/dev/null | grep -i -E "LedBelt"); do
             echo "----- $a"; sudo cp "$a" /tmp/a.apk; sudo chmod 644 /tmp/a.apk
             $AAPT2 dump badging /tmp/a.apk 2>/dev/null | grep -E "^package|launchable|application-label:" 
-            $AAPT2 dump xmltree --file AndroidManifest.xml /tmp/a.apk 2>/dev/null | grep -E "E: (activity|service|receiver|provider|action|category|meta-data)|A: android:name|A: android:value|A: android:exported|permission" | head -80
+            $AAPT2 dump xmltree --file AndroidManifest.xml /tmp/a.apk 2>/dev/null | grep -E "E: (activity|service|receiver|provider|action|category|meta-data)|A: android:name|A: android:value|A: android:exported|permission|sharedUserId|E: uses" | head -150
             mkdir -p /tmp/ax && rm -rf /tmp/ax/* && unzip -q -o /tmp/a.apk 'classes*.dex' -d /tmp/ax 2>/dev/null
-            echo "  strings:"; strings /tmp/ax/*.dex 2>/dev/null | grep -E "^/sys/|^/proc/|led|Led|LED|persist\.|vendor\.|sys\.|aw2|breath|brightness" | sort -u | head -80
+            echo "  strings:"; strings /tmp/ax/*.dex 2>/dev/null | grep -E "^/sys/|^/proc/|led|Led|LED|persist\.|vendor\.|sys\.|aw2|breath|brightness" | sort -u | head -200
+            for d in /tmp/ax/*.dex; do strings $d | grep -E "^L.*;$" | grep -i -E "led|belt" | sort -u | head -60; done
+            echo "  resources:"; $AAPT2 dump strings /tmp/a.apk 2>/dev/null | head -120
+            echo "  perms:"; $AAPT2 dump permissions /tmp/a.apk 2>/dev/null
           done
+          echo "=== privapp xml"; sudo grep -r -l -i "ledbelt" m_*/ 2>/dev/null | head; sudo grep -r -h -A15 -i "ledbelt" m_system_ext/etc/permissions 2>/dev/null | head -40
           echo "=== sysfs leds referenced in vendor/odm init + sepolicy"
           sudo grep -r -h -i -E "leds|aw20|aw21|breath" x_vendor/etc/init x_odm/etc/init m_system/system/etc/init 2>/dev/null | head -60
           sudo grep -r -l -i "leds" x_vendor/etc/selinux x_odm/etc/selinux m_system_ext/system_ext/etc/selinux 2>/dev/null
