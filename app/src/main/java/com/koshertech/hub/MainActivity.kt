@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
         // Claude and Zing as locked web apps for now (only their own sites open), until their app files are added.
         AppItem("Claude", "AI assistant", "https://claude.ai/", 0xFFF97316.toInt(), "", "web"),
         AppItem("Zing", "Music · Streaming", "https://home.zingmusic.app/", 0xFF8B5CF6.toInt(), "", "web"),
+        AppItem("Chess", "Chess.com · Play & learn", "https://www.chess.com/", 0xFF81B64C.toInt(), "", "web"),
         AppItem("Zemer", "Music · Jewish songs", "com.jtech.zemer", 0xFFF59E0B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/latest/zemer.apk"),
         AppItem("24Six", "Music · Jewish streaming", "app.tfs.prod", 0xFFE11D48.toInt(), ""),
