@@ -292,6 +292,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyWallpaper() {
         val root = findViewById<View>(R.id.root)
+        Wallpapers.init(this)
         val sel = Wallpapers.selected(this)
         root.background = Wallpapers.drawable(sel, resources.displayMetrics.widthPixels)
         root.invalidate()
