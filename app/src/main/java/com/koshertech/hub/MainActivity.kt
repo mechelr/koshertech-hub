@@ -60,16 +60,12 @@ class MainActivity : AppCompatActivity() {
         pkgs.firstOrNull { packageManager.getLaunchIntentForPackage(it) != null } ?: pkgs[0]
 
     private val allApps: List<AppItem> by lazy { listOf(
-        // Claude and Zing as locked web apps for now (only their own sites open), until their app files are added.
-        AppItem("Claude", "AI assistant", "https://claude.ai/", 0xFFF97316.toInt(), "", "web"),
+        // Zing as a locked web app for now (only its own site opens).
         AppItem("Zing", "Music · Streaming", "https://home.zingmusic.app/", 0xFF8B5CF6.toInt(), "", "web"),
-        AppItem("Chess", "Chess.com · Play & learn", "https://www.chess.com/", 0xFF81B64C.toInt(), "", "web"),
         AppItem("Zemer", "Music · Jewish songs", "com.jtech.zemer", 0xFFF59E0B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/latest/zemer.apk"),
         AppItem("24Six", "Music · Jewish streaming", "app.tfs.prod", 0xFFE11D48.toInt(), ""),
         AppItem("Shulert", "Shuls · Siddur · Zmanim", "com.shulert", 0xFF0D9488.toInt(), ""),
-        // Blick Live as a locked web app: only ahblicklive.com (no Play Store app).
-        AppItem("Blick Live", "Ah Blick Live", "https://ahblicklive.com/", 0xFF3F3A2E.toInt(), "", "web"),
         AppItem("Calendar", "Hebrew calendar", "com.koshertech.hub.calendar", 0xFFEC4899.toInt(), "", "calendar"),
         AppItem("Clock", "Alarms & timers", "com.koshertech.hub.clock", 0xFFFF9F0A.toInt(), "", "clock"),
         AppItem("Settings", "Controlled settings app", "com.koshertech.settings", 0xFF64748B.toInt(),
@@ -428,7 +424,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildDock() {
         val dock = findViewById<LinearLayout>(R.id.dock); dock.removeAllViews()
         val picks = mutableListOf<AppItem>()
-        for (n in listOf("Claude", "Zing", "Camera", "Gallery")) rawApps.firstOrNull { it.name == n }?.let { picks.add(it) }
+        for (n in listOf("Zing", "Zemer", "Camera", "Gallery")) rawApps.firstOrNull { it.name == n }?.let { picks.add(it) }
         for (a in picks) {
             val cell = FrameLayout(this)
             cell.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)

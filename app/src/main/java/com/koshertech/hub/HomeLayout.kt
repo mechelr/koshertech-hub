@@ -11,8 +11,8 @@ import org.json.JSONObject
 object HomeLayout {
     const val FOLDER = "folder"
     private const val PFX = "folder:"
-    /** Apps on the home screen the first time (everything else is in All apps; the dock has Claude, Zing, Camera, Gallery). */
-    private val DEFAULT_HOME = listOf("Claude", "Zing", "Zemer", "24Six", "Shulert", "Blick Live")
+    /** Apps on the home screen the first time (everything else is in All apps; the dock has Zing, Zemer, Camera, Gallery). */
+    private val DEFAULT_HOME = listOf("Zing", "Zemer", "24Six", "Shulert")
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("kthome3", Context.MODE_PRIVATE)
     fun isFolder(a: AppItem) = a.internal == FOLDER
