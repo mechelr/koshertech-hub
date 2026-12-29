@@ -48,7 +48,9 @@ class WebAppActivity : AppCompatActivity() {
         val scheme = (uri.scheme ?: "").lowercase()
         if (scheme != "https" && scheme != "http") return false
         val host = (uri.host ?: "").lowercase()
-        if (!(host == site || host.endsWith(".$site"))) return false
+        // Google sign-in pages are allowed so YouTube / Gemini accounts can sign in
+        val signIn = host == "accounts.google.com" || host == "accounts.youtube.com" || host == "consent.google.com" || host == "consent.youtube.com"
+        if (!(host == site || host.endsWith(".$site") || signIn)) return false
         val sl = slug ?: return true
         val path = (uri.path ?: "/").lowercase()
         if (path == "/" || path.isEmpty()) return false                                   // site home page
@@ -101,7 +103,16 @@ class WebAppActivity : AppCompatActivity() {
         val url = intent.getStringExtra("url") ?: run { finish(); return }
         val title = intent.getStringExtra("title") ?: "App"
         site = baseDomain(Uri.parse(url).host)
+        // Google services: lock to that one service (e.g. gemini.google.com), never all of google.com (Search, etc.)
+        if (site == "google.com") site = (Uri.parse(url).host ?: site).lowercase()
         home = url
+        // YouTube: always in Restricted Mode
+        if (site == "youtube.com") try {
+            val cm = CookieManager.getInstance()
+            cm.setCookie("https://www.youtube.com", "PREF=f2=8000000; Domain=.youtube.com; Path=/; Secure")
+            cm.setCookie("https://m.youtube.com", "PREF=f2=8000000; Domain=.youtube.com; Path=/; Secure")
+            cm.flush()
+        } catch (e: Exception) {}
         val segs = Uri.parse(url).pathSegments
         if (segs.size >= 2 && segs[0].equals("channel", true)) slug = segs[1].lowercase()
 

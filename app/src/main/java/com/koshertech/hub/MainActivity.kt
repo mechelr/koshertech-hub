@@ -62,6 +62,8 @@ class MainActivity : AppCompatActivity() {
     private val allApps: List<AppItem> by lazy { listOf(
         // Zing as a locked web app for now (only its own site opens).
         AppItem("Zing", "Music · Streaming", "https://home.zingmusic.app/", 0xFF8B5CF6.toInt(), "", "web"),
+        AppItem("YouTube", "Videos · Restricted Mode", "https://m.youtube.com/", 0xFFFF0000.toInt(), "", "web"),
+        AppItem("Gemini", "Google AI assistant", "https://gemini.google.com/", 0xFF4285F4.toInt(), "", "web"),
         AppItem("Zemer", "Music · Jewish songs", "com.jtech.zemer", 0xFFF59E0B.toInt(),
             "https://github.com/mechelr/koshertech-hub/releases/download/latest/zemer.apk"),
         AppItem("24Six", "Music · Jewish streaming", "app.tfs.prod", 0xFFE11D48.toInt(), ""),
